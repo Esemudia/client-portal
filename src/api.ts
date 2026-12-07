@@ -1,4 +1,4 @@
-export const API_BASE = '/api/v1';
+export const API_BASE = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
 
 export async function fetchClients() {
     const res = await fetch(`${API_BASE}/clients`);
@@ -147,6 +147,9 @@ export async function deleteUser(id: string) {
 }
 
 export async function uploadDocument(data: any, file: File) {
+    if (file && file.size > 20 * 1024 * 1024) {
+        throw new Error('File size exceeds the 20MB limit.');
+    }
     const formData = new FormData();
     formData.append('file', file);
     Object.keys(data).forEach(k => {
@@ -167,10 +170,25 @@ export async function updateTask(id: string, data: any) { const res = await fetc
 export async function fetchEvents() { const res = await fetch(`${API_BASE}/events`); if (!res.ok) throw new Error(); return res.json(); }
 export async function createEvent(data: any) { const res = await fetch(`${API_BASE}/events`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); return res.json(); }
 export async function updateEvent(id: string, data: any) { const res = await fetch(`${API_BASE}/events/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); return res.json(); }
+export async function deleteEvent(id: string) { const res = await fetch(`${API_BASE}/events/${id}`, { method: 'DELETE' }); return res.json(); }
 export async function fetchInvoices() { const res = await fetch(`${API_BASE}/invoices`); if (!res.ok) throw new Error(); return res.json(); }
 export async function createInvoice(data: any) { const res = await fetch(`${API_BASE}/invoices`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); return res.json(); }
 export async function fetchCommunications() { const res = await fetch(`${API_BASE}/communications`); if (!res.ok) throw new Error(); return res.json(); }
+export async function sendEmailCommunication(data: any) {
+    const res = await fetch(`${API_BASE}/communications/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error('Failed to send email message');
+    return res.json();
+}
 export async function fetchVerificationRecords() { const res = await fetch(`${API_BASE}/verification`); if (!res.ok) throw new Error(); return res.json(); }
+export async function lookupVerificationRecord(query: string) {
+    const res = await fetch(`${API_BASE}/verification/lookup/${encodeURIComponent(query)}`);
+    if (!res.ok) return null;
+    return res.json();
+}
 export async function fetchAuditLogs() { const res = await fetch(`${API_BASE}/audit`); if (!res.ok) throw new Error(); return res.json(); }
 
 
@@ -190,7 +208,16 @@ export async function clientLogin(data: { email: string; clientNumber: string })
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
     });
-    if (!res.ok) throw new Error('Invalid email or client number');
+    if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+            throw new Error('Invalid email or client number');
+        }
+        throw new Error(`Unable to sign in (HTTP ${res.status}). Please try again.`);
+    }
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+        throw new Error('Unexpected response from login server.');
+    }
     return res.json();
 }
 

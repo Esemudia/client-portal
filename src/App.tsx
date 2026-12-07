@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { fetchMatters, fetchDocuments, fetchInvoices, getClient, fetchEvents } from './api';
 import { getSession, clearSession } from './auth';
 import Login from './Login';
+import CalendarView from './components/CalendarView';
+import ClientVerificationView from './components/ClientVerificationView';
 import logo from './assets/logo.png';
 import './index.css';
 import './App.css';
@@ -70,7 +72,7 @@ function App() {
     return <Login onLoginSuccess={() => setSession(getSession())} />;
   }
 
-  const navigation = ['Overview', 'My Matters', 'Documents', 'Invoices', 'Settings'];
+  const navigation = ['Overview', 'My Matters', 'Documents', 'Invoices', 'Calendar', 'Verification', 'Settings'];
 
   const handleTabChange = (item: string) => {
     setActiveTab(item);
@@ -186,27 +188,57 @@ function App() {
                 </div>
               </div>
 
-              <div className="glass-panel">
-                <h3 className="title-small" style={{ marginBottom: '1rem' }}>Upcoming Deadlines</h3>
+              <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                  <h3 className="title-small">Upcoming Deadlines</h3>
+                  <button
+                    onClick={() => handleTabChange('Calendar')}
+                    style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', outline: 'none' }}
+                  >
+                    View Calendar
+                  </button>
+                </div>
                 {loading ? (
                   <p className="text-muted">Loading calendar...</p>
                 ) : events && events.length > 0 ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                     {events.slice(0, 3).map(event => (
-                      <div key={event._id} className="event-card">
+                      <div
+                        key={event._id}
+                        className="event-card"
+                        style={{ cursor: 'pointer', padding: '0.85rem' }}
+                        onClick={() => handleTabChange('Calendar')}
+                      >
                         <div className="event-date">
                           <span className="month">{new Date(event.startDate).toLocaleString('default', { month: 'short' }).toUpperCase()}</span>
                           <span className="day">{new Date(event.startDate).getDate()}</span>
                         </div>
-                        <div className="event-details">
-                          <h4 style={{ color: 'var(--text-primary)' }}>{event.title}</h4>
-                          <p style={{ color: 'var(--text-secondary)' }}>{matters.find(m => String(m._id) === String(event.matterId))?.title || event.type || 'General Appointment'}</p>
+                        <div className="event-details" style={{ flex: 1 }}>
+                          <h4 style={{ color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '0.2rem' }}>{event.title}</h4>
+                          <p style={{ color: 'var(--accent-hover)', fontSize: '0.8rem', fontWeight: 500 }}>
+                            {matters.find(m => String(m._id) === String(event.matterId))?.title || event.type || 'General Legal Appointment'}
+                          </p>
+                          {event.location && (
+                            <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '0.2rem' }}>
+                              📍 {event.location}
+                            </p>
+                          )}
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-muted">No upcoming deadlines scheduled.</p>
+                  <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--text-muted)' }}>
+                    <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem', opacity: 0.5 }}>📅</div>
+                    <p style={{ fontSize: '0.85rem' }}>No upcoming deadlines scheduled.</p>
+                  </div>
+                )}
+                {events && events.length > 0 && (
+                  <div style={{ marginTop: 'auto', paddingTop: '1rem' }}>
+                    <button onClick={() => handleTabChange('Calendar')} className="btn btn-secondary w-full">
+                      Open Full Calendar →
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -561,11 +593,18 @@ function App() {
 
           {activeTab === 'Documents' && !selectedMatter && (
             <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
                   <h3 className="title-medium">Document Vault</h3>
                   <p className="text-secondary">Securely browse and download files related to your legal matters.</p>
                 </div>
+                <button
+                  onClick={() => setActiveTab('Verification')}
+                  className="btn btn-secondary"
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', padding: '0.5rem 1.25rem' }}
+                >
+                  <span>🛡️</span> Verify Document Authenticity
+                </button>
               </div>
 
               {loading ? (
@@ -623,7 +662,25 @@ function App() {
             </div>
           )}
 
-          {activeTab !== 'Overview' && activeTab !== 'My Matters' && activeTab !== 'Invoices' && activeTab !== 'Settings' && activeTab !== 'Documents' && !selectedMatter && (
+          {activeTab === 'Calendar' && (
+            <CalendarView
+              events={events}
+              matters={matters}
+              onSelectMatter={(matter) => {
+                setSelectedMatter(matter);
+                setActiveTab('My Matters');
+              }}
+            />
+          )}
+
+          {activeTab === 'Verification' && (
+            <ClientVerificationView
+              clientInfo={clientInfo}
+              matters={matters}
+            />
+          )}
+
+          {activeTab !== 'Overview' && activeTab !== 'My Matters' && activeTab !== 'Invoices' && activeTab !== 'Settings' && activeTab !== 'Documents' && activeTab !== 'Calendar' && activeTab !== 'Verification' && !selectedMatter && (
             <div className="glass-panel flex-center" style={{ minHeight: '60vh', flexDirection: 'column' }}>
               <div style={{ fontSize: '3rem', opacity: 0.2 }}>🛠️</div>
               <h3 className="title-small mt-2" style={{ marginTop: '1rem' }}>{activeTab} module is under development</h3>

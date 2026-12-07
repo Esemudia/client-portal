@@ -20,7 +20,10 @@ export default function Login({ onLoginSuccess }: LoginProps) {
 
         try {
             // Execute API Login against Clients Collection
-            const res = await clientLogin({ email, clientNumber });
+            const res = await clientLogin({
+                email: email.trim(),
+                clientNumber: clientNumber.trim(),
+            });
 
             saveSession({
                 email: res.email || email,
