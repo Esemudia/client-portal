@@ -72,7 +72,7 @@ function App() {
     return <Login onLoginSuccess={() => setSession(getSession())} />;
   }
 
-  const navigation = ['Overview', 'My Matters', 'Documents', 'Invoices', 'Calendar', 'Verification', 'Settings'];
+  const navigation = ['Overview', 'My Matters', 'Documents', 'Invoices', 'Calendar', 'Settings'];
 
   const handleTabChange = (item: string) => {
     setActiveTab(item);
