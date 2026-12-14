@@ -1914,6 +1914,24 @@ function App() {
                       </div>
                     </div>
 
+                    {/* Signature Footer */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1.25rem', paddingTop: '0.9rem', borderTop: '1px solid #e2e8f0', fontSize: '0.8rem', color: '#64748b' }}>
+                      <div>
+                        <div style={{ fontStyle: 'italic' }}>Thank you for retaining Stalwart Law Consult.</div>
+                        <div style={{ fontSize: '0.76rem', marginTop: '0.15rem' }}>
+                          Issued By: <strong style={{ color: '#334155' }}>{exp.issuedBy || 'Stalwart Law Consult'}</strong>
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontFamily: 'var(--font-serif)', fontWeight: 700, color: '#001d42', fontSize: '0.92rem' }}>
+                          Stalwart Law Consult
+                        </div>
+                        <div style={{ fontSize: '0.74rem', fontFamily: 'monospace', color: '#64748b' }}>
+                          {exp.authorizedTitle || 'Accounts & Finance'}
+                        </div>
+                      </div>
+                    </div>
+
                     {/* Footer Exit Button */}
                     <div className="invoice-no-print" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #e2e8f0', flexWrap: 'wrap' }}>
                       <button

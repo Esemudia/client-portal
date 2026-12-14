@@ -20,6 +20,8 @@ export interface ExportInvoiceData {
   clientEmail?: string;
   clientNumber?: string;
   matterTitle?: string;
+  issuedBy?: string;
+  authorizedTitle?: string;
 }
 
 function pdfEscape(input: string): string {
@@ -216,18 +218,18 @@ export function buildInvoicePdfBlob(data: ExportInvoiceData): Blob {
   cmds.push(`0.8 w ${left} ${bankTop - 68} ${right - left} 72 re S`);
 
   drawText('REMITTANCE & BANK TRANSFER INSTRUCTIONS', left + 12, bankTop - 14, 8, 'F2', [100, 116, 139]);
-  drawText('Bank Name: First Bank of Nigeria', left + 12, bankTop - 32, 9, 'F1', [30, 41, 59]);
-  drawText('Account Name: Stalwart Law Consult Clients Account', left + 12, bankTop - 48, 9, 'F1', [30, 41, 59]);
-  drawText('Account No: 2038948190', right - 180, bankTop - 32, 9, 'F2', [15, 23, 42]);
-  drawText('Sort / SWIFT: FBNINGLA', right - 180, bankTop - 48, 9, 'F1', [30, 41, 59]);
+  drawText('Bank Name: Zenith Bank', left + 12, bankTop - 32, 9, 'F1', [30, 41, 59]);
+  drawText('Account Name: Stalwart Law Consult', left + 12, bankTop - 48, 9, 'F1', [30, 41, 59]);
+  drawText('Account No: 1015382473', right - 180, bankTop - 32, 9, 'F2', [15, 23, 42]);
+  drawText('Sort / SWIFT: ZEIBNGLA', right - 180, bankTop - 48, 9, 'F1', [30, 41, 59]);
 
   // 7. Footer
   setStrokeRgb(226, 232, 240);
   line(left, 88, right, 88, 0.75);
   drawText('Thank you for retaining Stalwart Law Consult.', left, 70, 9, 'F1', [100, 116, 139]);
-  drawText('Generated via Stalwart Law Consult Client Portal', left, 56, 7.5, 'F1', [148, 163, 184]);
+  drawText(`Issued By: ${data.issuedBy || 'Stalwart Law Consult'}`, left, 56, 8, 'F1', [100, 116, 139]);
   drawRightText('Stalwart Law Consult', right, 70, 10, 'F2', [0, 29, 66]);
-  drawRightText('Authorized Finance Partner', right, 56, 8, 'F1', [100, 116, 139]);
+  drawRightText(data.authorizedTitle || 'Accounts & Finance', right, 56, 8, 'F1', [100, 116, 139]);
 
   // Assemble PDF 1.4 Objects with exact byte offsets
   const contentStream = cmds.join('\n');
