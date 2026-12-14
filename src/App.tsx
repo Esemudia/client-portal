@@ -318,13 +318,13 @@ function App() {
                   <div style={{ flex: 1, padding: '1rem', backgroundColor: 'rgba(22, 163, 74, 0.05)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                     <span className="meta-label">Total Paid</span>
                     <span style={{ fontSize: '1.5rem', fontWeight: 600, color: '#16a34a', marginTop: '0.25rem' }}>
-                      ${invoices.filter(i => i.status === 'paid').reduce((sum, inv) => sum + (inv.amount || 0), 0).toLocaleString()}
+                      ₦{invoices.filter(i => i.status === 'paid').reduce((sum, inv) => sum + (inv.amount || 0), 0).toLocaleString()}
                     </span>
                   </div>
                   <div style={{ flex: 1, padding: '1rem', backgroundColor: 'rgba(239, 68, 68, 0.05)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                     <span className="meta-label" style={{ color: '#ef4444' }}>Outstanding</span>
                     <span style={{ fontSize: '1.5rem', fontWeight: 600, color: '#ef4444', marginTop: '0.25rem' }}>
-                      ${invoices.filter(i => i.status !== 'paid').reduce((sum, inv) => sum + (inv.amount || 0), 0).toLocaleString()}
+                      ₦{invoices.filter(i => i.status !== 'paid').reduce((sum, inv) => sum + (inv.amount || 0), 0).toLocaleString()}
                     </span>
                   </div>
                 </div>
