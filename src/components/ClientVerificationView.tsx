@@ -258,8 +258,9 @@ export default function ClientVerificationView({ clientInfo, matters = [] }: Cli
             onChange={(e) => setVerifyInput(e.target.value)}
             className="input-field"
             style={{
-              flex: 1,
-              minWidth: '280px',
+              flex: '1 1 220px',
+              minWidth: 0,
+              width: '100%',
               fontFamily: 'monospace',
               fontSize: '0.85rem'
             }}

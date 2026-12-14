@@ -110,13 +110,21 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
     return days;
   }, [year, month]);
 
-  // Helper: map events to day
+  const toLocalDateKey = (d: Date): string => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
+  // Helper: map events to day (using local calendar date to avoid UTC off-by-one shifts)
   const getEventsForDay = (date: Date) => {
-    const dStr = date.toISOString().split('T')[0];
+    const dStr = toLocalDateKey(date);
     return filteredEvents.filter(ev => {
       try {
-        const evDate = new Date(ev.startDate).toISOString().split('T')[0];
-        return evDate === dStr;
+        const evDate = new Date(ev.startDate);
+        if (Number.isNaN(evDate.getTime())) return false;
+        return toLocalDateKey(evDate) === dStr;
       } catch {
         return false;
       }
@@ -147,9 +155,11 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
 
   // Helper: Relative date countdown string
   const getCountdownString = (dateStr: string) => {
-    const target = new Date(dateStr).getTime();
-    const now = new Date().setHours(0, 0, 0, 0);
-    const diffDays = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+    const targetDate = new Date(dateStr);
+    const targetMidnight = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate()).getTime();
+    const now = new Date();
+    const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const diffDays = Math.round((targetMidnight - nowMidnight) / (1000 * 60 * 60 * 24));
 
     if (diffDays === 0) return { text: 'Today', isUrgent: true };
     if (diffDays === 1) return { text: 'Tomorrow', isUrgent: true };
@@ -353,9 +363,9 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
       {viewMode === 'month' && (
         <div className="glass-panel" style={{ padding: '1.5rem' }}>
           {/* Month Header & Nav */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <h3 className="title-small" style={{ fontSize: '1.35rem', margin: 0 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <h3 className="title-small" style={{ fontSize: '1.25rem', margin: 0 }}>
                 {monthNames[month]} {year}
               </h3>
               <button
@@ -387,7 +397,9 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
             </div>
           </div>
 
-          {/* Weekday Columns */}
+          <div className="calendar-grid-scroll">
+            <div className="calendar-grid-inner">
+              {/* Weekday Columns */}
           <div
             style={{
               display: 'grid',
@@ -523,6 +535,8 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
                 </div>
               );
             })}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -620,7 +634,7 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
                     </div>
 
                     {/* Right: Actions */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -673,8 +687,10 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
             style={{
               maxWidth: '560px',
               width: '100%',
+              maxHeight: '90vh',
+              overflowY: 'auto',
               background: 'var(--bg-secondary)',
-              padding: '2rem',
+              padding: '1.5rem',
               borderRadius: 'var(--radius-lg)',
               boxShadow: 'var(--shadow-lg)',
               position: 'relative',
@@ -770,7 +786,7 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
             </div>
 
             {/* Modal Actions */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid var(--border-subtle)', paddingTop: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '0.75rem', borderTop: '1px solid var(--border-subtle)', paddingTop: '1rem' }}>
               <button
                 onClick={() => handleDownloadIcs(selectedEvent)}
                 className="btn btn-secondary"

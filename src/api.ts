@@ -173,7 +173,28 @@ export async function updateEvent(id: string, data: any) { const res = await fet
 export async function deleteEvent(id: string) { const res = await fetch(`${API_BASE}/events/${id}`, { method: 'DELETE' }); return res.json(); }
 export async function fetchInvoices() { const res = await fetch(`${API_BASE}/invoices`); if (!res.ok) throw new Error(); return res.json(); }
 export async function createInvoice(data: any) { const res = await fetch(`${API_BASE}/invoices`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); return res.json(); }
-export async function fetchCommunications() { const res = await fetch(`${API_BASE}/communications`); if (!res.ok) throw new Error(); return res.json(); }
+export async function fetchCommunications(params?: { clientId?: string; email?: string; matterId?: string; category?: string }) {
+    const clean: Record<string, string> = {};
+    if (params) {
+        Object.entries(params).forEach(([k, v]) => {
+            if (v !== undefined && v !== null && String(v).trim() !== '') {
+                clean[k] = String(v).trim();
+            }
+        });
+    }
+    const qs = Object.keys(clean).length > 0 ? '?' + new URLSearchParams(clean).toString() : '';
+    const res = await fetch(`${API_BASE}/communications${qs}`);
+    if (!res.ok) throw new Error('Failed to fetch communications');
+    return res.json();
+}
+export async function markCommunicationAsRead(id: string) {
+    const res = await fetch(`${API_BASE}/communications/${id}/read`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) throw new Error('Failed to mark message as read');
+    return res.json();
+}
 export async function sendEmailCommunication(data: any) {
     const res = await fetch(`${API_BASE}/communications/send`, {
         method: 'POST',

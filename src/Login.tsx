@@ -131,14 +131,12 @@ export default function Login({ onLoginSuccess }: LoginProps) {
     };
 
     return (
-        <div className="portal-layout flex-center bg-[var(--bg-primary)]">
-            <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '460px', padding: '2.75rem' }}>
-                <div className="flex-center" style={{ flexDirection: 'column', marginBottom: '2rem' }}>
+        <div className="login-page-wrap">
+            <div className="glass-panel login-card animate-fade-in">
+                <div className="flex-center" style={{ flexDirection: 'column', marginBottom: '1.75rem' }}>
                     <div
-                        className="brand-logo"
+                        className="brand-logo login-logo-box"
                         style={{
-                            width: '130px',
-                            height: '130px',
                             marginBottom: '1rem',
                             padding: '8px',
                             background: 'var(--text-primary)',
