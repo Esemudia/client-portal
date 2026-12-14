@@ -503,7 +503,7 @@ function App() {
                   <div style={{ textAlign: 'right' }}>
                     <div className="meta-label">Outstanding Balance</div>
                     <div style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      ${invoices
+                      ₦{invoices
                         .filter(i => i.status !== 'paid')
                         .reduce((acc, curr) => {
                           const total = Number(curr.amount) || 0;
@@ -535,11 +535,11 @@ function App() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
                           <div style={{ textAlign: 'right' }}>
                             <div style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>
-                              ${Number(invoice.amount).toLocaleString()}
+                              ₦{Number(invoice.amount).toLocaleString()}
                             </div>
                             {Number(invoice.amountPaid || 0) > 0 && invoice.status !== 'paid' && (
                               <div style={{ fontSize: '0.78rem', fontFamily: 'monospace', color: '#10b981' }}>
-                                Paid: ${Number(invoice.amountPaid).toLocaleString()} • Bal: ${Math.max(0, Number(invoice.amount) - Number(invoice.amountPaid)).toLocaleString()}
+                                Paid: ₦{Number(invoice.amountPaid).toLocaleString()} • Bal: ₦{Math.max(0, Number(invoice.amount) - Number(invoice.amountPaid)).toLocaleString()}
                               </div>
                             )}
                           </div>
