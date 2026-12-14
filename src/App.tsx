@@ -1907,8 +1907,8 @@ function App() {
                       <div style={{ fontWeight: 700, marginBottom: '0.25rem', color: '#92400e' }}>
                         Bank Transfer / Remittance Instructions
                       </div>
-                      <div>Bank: <strong>First Bank of Nigeria</strong> • Account Name: <strong>Stalwart Law Consult</strong></div>
-                      <div>Account Number: <strong style={{ fontFamily: 'monospace' }}>2038948190</strong> • SWIFT: <strong style={{ fontFamily: 'monospace' }}>FBNINGLA</strong></div>
+                      <div>Bank: <strong>Zenith Bank</strong> • Account Name: <strong>Stalwart Law Consult</strong></div>
+                      <div>Account Number: <strong style={{ fontFamily: 'monospace' }}>1015382473</strong> • SWIFT: <strong style={{ fontFamily: 'monospace' }}>ZEIBNGLA</strong></div>
                       <div style={{ marginTop: '0.25rem', fontSize: '0.76rem' }}>
                         Please quote invoice number <strong style={{ fontFamily: 'monospace' }}>{exp.invoiceNumber}</strong> as your payment reference.
                       </div>
