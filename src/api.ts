@@ -202,22 +202,65 @@ export async function login(data: any) {
     return res.json();
 }
 
-export async function clientLogin(data: { email: string; clientNumber: string }) {
+export async function clientLogin(data: { email: string; password?: string; clientNumber?: string }) {
     const res = await fetch(`${API_BASE}/clients/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
     });
     if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
         if (res.status === 401 || res.status === 403) {
-            throw new Error('Invalid email or client number');
+            throw new Error(err.message || 'Invalid email or password / client number');
         }
-        throw new Error(`Unable to sign in (HTTP ${res.status}). Please try again.`);
+        throw new Error(err.message || `Unable to sign in (HTTP ${res.status}). Please try again.`);
     }
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
         throw new Error('Unexpected response from login server.');
     }
     return res.json();
+}
+
+export async function requestClientPasswordReset(email: string) {
+    const res = await fetch(`${API_BASE}/clients/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.message || 'Failed to request password reset code.');
+    }
+    return data;
+}
+
+export async function resetClientPassword(payload: { email: string; code: string; newPassword: string }) {
+    const res = await fetch(`${API_BASE}/clients/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.message || 'Failed to reset password.');
+    }
+    return data;
+}
+
+export async function changeClientPassword(
+    clientId: string,
+    payload: { currentPassword: string; newPassword: string }
+) {
+    const res = await fetch(`${API_BASE}/clients/${clientId}/change-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.message || 'Failed to update password.');
+    }
+    return data;
 }
 

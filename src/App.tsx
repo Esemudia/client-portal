@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { fetchMatters, fetchDocuments, fetchInvoices, getClient, fetchEvents } from './api';
+import { fetchMatters, fetchDocuments, fetchInvoices, getClient, fetchEvents, changeClientPassword } from './api';
 import { getSession, clearSession } from './auth';
 import Login from './Login';
 import CalendarView from './components/CalendarView';
@@ -18,6 +18,15 @@ function App() {
   const [clientInfo, setClientInfo] = useState<any>(null);
   const [selectedMatter, setSelectedMatter] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  // Password Update Modal State (Settings -> Security)
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [passwordSubmitting, setPasswordSubmitting] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadDashboardData() {
@@ -66,6 +75,63 @@ function App() {
   const handleSignOut = () => {
     clearSession();
     setSession(null);
+  };
+
+  const handleOpenPasswordModal = () => {
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmNewPassword('');
+    setPasswordError(null);
+    setIsPasswordModalOpen(true);
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError(null);
+    setPasswordSuccess(null);
+
+    if (!currentPassword.trim()) {
+      setPasswordError(
+        clientInfo?.hasPassword
+          ? 'Please enter your current password.'
+          : 'Please enter your Client Number to set your password.',
+      );
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPasswordError('New password must be at least 6 characters long.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+
+    const clientId = session?.clientId || clientInfo?._id;
+    if (!clientId) {
+      setPasswordError('Unable to identify your client account.');
+      return;
+    }
+
+    setPasswordSubmitting(true);
+    try {
+      const res = await changeClientPassword(clientId, {
+        currentPassword: currentPassword.trim(),
+        newPassword,
+      });
+      setClientInfo((prev: any) =>
+        prev
+          ? { ...prev, hasPassword: true, passwordUpdatedAt: res.passwordUpdatedAt || new Date().toISOString() }
+          : prev,
+      );
+      setPasswordSuccess(res?.message || 'Password updated successfully.');
+      setIsPasswordModalOpen(false);
+      setTimeout(() => setPasswordSuccess(null), 5000);
+    } catch (err: any) {
+      setPasswordError(err.message || 'Failed to update password.');
+    } finally {
+      setPasswordSubmitting(false);
+    }
   };
 
   if (!session) {
@@ -568,10 +634,28 @@ function App() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: 'var(--radius-md)' }}>
                         <div>
                           <div style={{ fontWeight: 600 }}>Password</div>
-                          <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Last changed 45 days ago.</div>
+                          <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                            {clientInfo?.hasPassword
+                              ? clientInfo?.passwordUpdatedAt
+                                ? `Last changed ${new Date(clientInfo.passwordUpdatedAt).toLocaleDateString()}.`
+                                : 'Custom password active.'
+                              : 'Using initial Client Number — set a personal password.'}
+                          </div>
                         </div>
-                        <button className="btn btn-secondary" style={{ padding: '0.4rem 1rem' }}>Update</button>
+                        <button
+                          type="button"
+                          onClick={handleOpenPasswordModal}
+                          className="btn btn-secondary"
+                          style={{ padding: '0.4rem 1rem' }}
+                        >
+                          {clientInfo?.hasPassword ? 'Update' : 'Set Password'}
+                        </button>
                       </div>
+                      {passwordSuccess && (
+                        <div style={{ backgroundColor: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.4)', color: '#10b981', padding: '0.75rem', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem' }}>
+                          ✓ {passwordSuccess}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -685,6 +769,88 @@ function App() {
               <div style={{ fontSize: '3rem', opacity: 0.2 }}>🛠️</div>
               <h3 className="title-small mt-2" style={{ marginTop: '1rem' }}>{activeTab} module is under development</h3>
               <p className="text-secondary" style={{ marginTop: '0.5rem' }}>Our team is preparing this tailored experience.</p>
+            </div>
+          )}
+          {isPasswordModalOpen && (
+            <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+              <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '440px', padding: '2rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+                  <h3 className="title-small">
+                    {clientInfo?.hasPassword ? 'Update Portal Password' : 'Set Portal Password'}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setIsPasswordModalOpen(false)}
+                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '1.5rem', cursor: 'pointer', lineHeight: 1 }}
+                  >
+                    &times;
+                  </button>
+                </div>
+
+                {passwordError && (
+                  <div style={{ backgroundColor: 'var(--status-danger)', color: 'white', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.85rem' }}>
+                    {passwordError}
+                  </div>
+                )}
+
+                <form onSubmit={handleUpdatePassword} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label className="input-label">
+                      {clientInfo?.hasPassword ? 'Current Password' : 'Client ID Number'}
+                    </label>
+                    <input
+                      type="password"
+                      className="input-field"
+                      placeholder={clientInfo?.hasPassword ? 'Enter current password' : 'Enter your Client Number'}
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label className="input-label">New Password (min 6 characters)</label>
+                    <input
+                      type="password"
+                      className="input-field"
+                      placeholder="Enter new password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      minLength={6}
+                      required
+                    />
+                  </div>
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label className="input-label">Confirm New Password</label>
+                    <input
+                      type="password"
+                      className="input-field"
+                      placeholder="Re-enter new password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      minLength={6}
+                      required
+                    />
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setIsPasswordModalOpen(false)}
+                      className="btn btn-secondary"
+                      style={{ padding: '0.6rem 1.25rem' }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={passwordSubmitting}
+                      className="btn btn-primary"
+                      style={{ padding: '0.6rem 1.25rem' }}
+                    >
+                      {passwordSubmitting ? 'Updating...' : 'Save Password'}
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           )}
         </div>
