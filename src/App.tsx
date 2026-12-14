@@ -208,11 +208,12 @@ function App() {
       matterTitle: linkedMatter
         ? `${linkedMatter.matterNumber ? `[${linkedMatter.matterNumber}] ` : ''}${linkedMatter.title || ''}`.trim()
         : undefined,
+      logoUrl: logo,
     };
   };
 
-  const handleDownloadInvoice = (inv: any) => {
-    downloadInvoicePdf(buildExportInvoiceData(inv));
+  const handleDownloadInvoice = async (inv: any) => {
+    await downloadInvoicePdf(buildExportInvoiceData(inv));
   };
 
   const unreadUpdates = updates.filter((u: any) => u.isRead === false);
@@ -314,6 +315,9 @@ function App() {
     setSelectedMatter(null);
     setMobileMenuOpen(false);
     setNotifOpen(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   return (

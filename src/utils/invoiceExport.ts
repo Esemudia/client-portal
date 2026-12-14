@@ -22,6 +22,56 @@ export interface ExportInvoiceData {
   matterTitle?: string;
   issuedBy?: string;
   authorizedTitle?: string;
+  logoUrl?: string;
+}
+
+interface EmbeddedJpeg {
+  bytes: Uint8Array;
+  width: number;
+  height: number;
+}
+
+async function loadLogoAsJpeg(logoUrl?: string, bgHex = '#001d42'): Promise<EmbeddedJpeg | null> {
+  if (!logoUrl || typeof document === 'undefined') return null;
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.crossOrigin = 'anonymous';
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Logo image load failed'));
+      el.src = logoUrl;
+    });
+
+    const targetSize = 240;
+    const natW = img.naturalWidth || targetSize;
+    const natH = img.naturalHeight || targetSize;
+    const aspect = natW / natH;
+    const canvasW = aspect >= 1 ? targetSize : Math.max(1, Math.round(targetSize * aspect));
+    const canvasH = aspect >= 1 ? Math.max(1, Math.round(targetSize / aspect)) : targetSize;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasW;
+    canvas.height = canvasH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    ctx.drawImage(img, 0, 0, canvasW, canvasH);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    const base64 = dataUrl.split(',')[1];
+    if (!base64) return null;
+
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return { bytes, width: canvasW, height: canvasH };
+  } catch {
+    return null;
+  }
 }
 
 function pdfEscape(input: string): string {
@@ -67,7 +117,7 @@ function fmtDate(value?: string): string {
  * Generates a clean, standards-compliant single-page PDF 1.4 binary (A4: 595 x 842 pt)
  * for any client invoice or payment receipt with zero external library dependencies.
  */
-export function buildInvoicePdfBlob(data: ExportInvoiceData): Blob {
+export function buildInvoicePdfBlob(data: ExportInvoiceData, logoImg?: EmbeddedJpeg | null): Blob {
   const cmds: string[] = [];
   const pageWidth = 595;
   const left = 45;
@@ -116,10 +166,21 @@ export function buildInvoicePdfBlob(data: ExportInvoiceData): Blob {
   setFillRgb(213, 170, 109);
   rectFill(0, 738, pageWidth, 4);
 
-  drawText('STALWART LAW CONSULT', left, 804, 18, 'F2', [255, 255, 255]);
-  drawText('BARRISTERS, SOLICITORS & LEGAL PRACTITIONERS', left, 787, 8.5, 'F1', [213, 170, 109]);
-  drawText('29 Bende Street, Old Port Harcourt Township, Port Harcourt, Rivers State, Nigeria', left, 771, 8, 'F1', [203, 213, 225]);
-  drawText('info@stalwartlaw.com  |  accounts@stalwartlaw.com', left, 758, 8, 'F1', [203, 213, 225]);
+  if (logoImg) {
+    const maxBox = 58;
+    const imgAspect = logoImg.width / logoImg.height;
+    const drawW = imgAspect >= 1 ? maxBox : maxBox * imgAspect;
+    const drawH = imgAspect >= 1 ? maxBox / imgAspect : maxBox;
+    const drawX = left + (maxBox - drawW) / 2;
+    const drawY = 763 + (maxBox - drawH) / 2;
+    cmds.push(`q ${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${drawX.toFixed(2)} ${drawY.toFixed(2)} cm /Im1 Do Q`);
+  }
+
+  const brandX = logoImg ? left + 68 : left;
+  drawText('STALWART LAW CONSULT', brandX, 804, logoImg ? 16.5 : 18, 'F2', [255, 255, 255]);
+  drawText('BARRISTERS, SOLICITORS & LEGAL PRACTITIONERS', brandX, 787, logoImg ? 8 : 8.5, 'F1', [213, 170, 109]);
+  drawText('29 Bende Street, Old Port Harcourt Township, Port Harcourt, Rivers State, Nigeria', brandX, 771, logoImg ? 7.2 : 8, 'F1', [203, 213, 225]);
+  drawText('info@stalwartlaw.com  |  accounts@stalwartlaw.com', brandX, 758, logoImg ? 7.5 : 8, 'F1', [203, 213, 225]);
 
   drawRightText(isPaid ? 'PAYMENT RECEIPT' : 'LEGAL FEE NOTE', right, 804, 15, 'F2', [213, 170, 109]);
   drawRightText(data.invoiceNumber || 'INV', right, 786, 10, 'F2', [255, 255, 255]);
@@ -231,37 +292,64 @@ export function buildInvoicePdfBlob(data: ExportInvoiceData): Blob {
   drawRightText('Stalwart Law Consult', right, 70, 10, 'F2', [0, 29, 66]);
   drawRightText(data.authorizedTitle || 'Accounts & Finance', right, 56, 8, 'F1', [100, 116, 139]);
 
-  // Assemble PDF 1.4 Objects with exact byte offsets
-  const contentStream = cmds.join('\n');
-  const objects: string[] = [
-    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
-    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
-    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n',
-    '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
-    '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n',
-    `6 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}\nendstream\nendobj\n`,
+  // Assemble PDF 1.4 Objects with exact byte offsets (supports binary JPEG XObject)
+  const encoder = new TextEncoder();
+  const enc = (s: string) => encoder.encode(s);
+  const contentBytes = enc(cmds.join('\n'));
+  const xObjRes = logoImg ? ' /XObject << /Im1 7 0 R >>' : '';
+
+  const objectChunks: Uint8Array[][] = [
+    [enc('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n')],
+    [enc('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n')],
+    [enc(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>${xObjRes} >> /Contents 6 0 R >>\nendobj\n`)],
+    [enc('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n')],
+    [enc('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n')],
+    [enc(`6 0 obj\n<< /Length ${contentBytes.byteLength} >>\nstream\n`), contentBytes, enc('\nendstream\nendobj\n')],
   ];
 
-  let pdf = '%PDF-1.4\n';
+  if (logoImg) {
+    objectChunks.push([
+      enc(
+        `7 0 obj\n<< /Type /XObject /Subtype /Image /Width ${logoImg.width} /Height ${logoImg.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logoImg.bytes.byteLength} >>\nstream\n`,
+      ),
+      logoImg.bytes,
+      enc('\nendstream\nendobj\n'),
+    ]);
+  }
+
+  const parts: BlobPart[] = [];
+  let currentOffset = 0;
+  const pushBytes = (b: Uint8Array) => {
+    parts.push(b as BlobPart);
+    currentOffset += b.byteLength;
+  };
+
+  // Standard PDF 1.4 header + 4-byte binary comment marker (%PDF-1.4\n%âãÏÓ\n)
+  pushBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+
   const offsets: number[] = [0];
-  for (const obj of objects) {
-    offsets.push(pdf.length);
-    pdf += obj;
+  for (const chunks of objectChunks) {
+    offsets.push(currentOffset);
+    for (const c of chunks) {
+      pushBytes(c);
+    }
   }
 
-  const xrefOffset = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n`;
-  pdf += '0000000000 65535 f \n';
+  const xrefOffset = currentOffset;
+  let xref = `xref\n0 ${objectChunks.length + 1}\n`;
+  xref += '0000000000 65535 f \n';
   for (let i = 1; i < offsets.length; i++) {
-    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    xref += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
   }
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+  xref += `trailer\n<< /Size ${objectChunks.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+  pushBytes(enc(xref));
 
-  return new Blob([pdf], { type: 'application/pdf' });
+  return new Blob(parts, { type: 'application/pdf' });
 }
 
-export function downloadInvoicePdf(data: ExportInvoiceData): void {
-  const blob = buildInvoicePdfBlob(data);
+export async function downloadInvoicePdf(data: ExportInvoiceData): Promise<void> {
+  const logoImg = await loadLogoAsJpeg(data.logoUrl);
+  const blob = buildInvoicePdfBlob(data, logoImg);
   const url = URL.createObjectURL(blob);
   const safeNum = (data.invoiceNumber || 'Invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
   const isPaid = data.status.toLowerCase() === 'paid' || data.outstandingBalance <= 0;
