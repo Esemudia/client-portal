@@ -503,7 +503,15 @@ function App() {
                   <div style={{ textAlign: 'right' }}>
                     <div className="meta-label">Outstanding Balance</div>
                     <div style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      ${invoices.filter(i => i.status !== 'paid').reduce((acc, curr) => acc + (curr.amount || 0), 0).toLocaleString()}
+                      ${invoices
+                        .filter(i => i.status !== 'paid')
+                        .reduce((acc, curr) => {
+                          const total = Number(curr.amount) || 0;
+                          const paid = Number(curr.amountPaid) || 0;
+                          const bal = curr.outstandingBalance !== undefined ? Number(curr.outstandingBalance) : Math.max(0, total - paid);
+                          return acc + bal;
+                        }, 0)
+                        .toLocaleString()}
                     </div>
                   </div>
                 </div>
@@ -525,13 +533,20 @@ function App() {
                           <div style={{ fontSize: '0.85rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>{invoice.invoiceNumber}</div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-                          <div style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>
-                            ${Number(invoice.amount).toLocaleString()}
+                          <div style={{ textAlign: 'right' }}>
+                            <div style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>
+                              ${Number(invoice.amount).toLocaleString()}
+                            </div>
+                            {Number(invoice.amountPaid || 0) > 0 && invoice.status !== 'paid' && (
+                              <div style={{ fontSize: '0.78rem', fontFamily: 'monospace', color: '#10b981' }}>
+                                Paid: ${Number(invoice.amountPaid).toLocaleString()} • Bal: ${Math.max(0, Number(invoice.amount) - Number(invoice.amountPaid)).toLocaleString()}
+                              </div>
+                            )}
                           </div>
                           <div className="status-badge" style={{
-                            backgroundColor: invoice.status === 'paid' ? 'rgba(22, 163, 74, 0.05)' : invoice.status === 'overdue' ? 'rgba(239, 68, 68, 0.05)' : 'var(--bg-primary)',
-                            borderColor: invoice.status === 'paid' ? '#16a34a' : invoice.status === 'overdue' ? '#ef4444' : 'var(--border-strong)',
-                            color: invoice.status === 'paid' ? '#16a34a' : invoice.status === 'overdue' ? '#ef4444' : 'var(--text-secondary)'
+                            backgroundColor: invoice.status === 'paid' ? 'rgba(22, 163, 74, 0.05)' : invoice.status === 'overdue' ? 'rgba(239, 68, 68, 0.05)' : invoice.status === 'partial' ? 'rgba(59, 130, 246, 0.08)' : 'var(--bg-primary)',
+                            borderColor: invoice.status === 'paid' ? '#16a34a' : invoice.status === 'overdue' ? '#ef4444' : invoice.status === 'partial' ? '#3b82f6' : 'var(--border-strong)',
+                            color: invoice.status === 'paid' ? '#16a34a' : invoice.status === 'overdue' ? '#ef4444' : invoice.status === 'partial' ? '#3b82f6' : 'var(--text-secondary)'
                           }}>
                             {invoice.status.toUpperCase()}
                           </div>
