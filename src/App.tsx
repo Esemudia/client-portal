@@ -307,7 +307,7 @@ function App() {
     return <Login onLoginSuccess={() => setSession(getSession())} />;
   }
 
-  const navigation = ['Overview', 'Updates', 'My Matters', 'Documents', 'Invoices', 'Calendar', 'Settings'];
+  const navigation = ['Overview', 'Updates', 'My Matters', 'Invoices', 'Calendar', 'Settings'];
 
   const handleTabChange = (item: string) => {
     setActiveTab(item);
@@ -668,266 +668,266 @@ function App() {
               )}
 
               <div className="grid-2">
-              <div className="glass-panel">
-                <h3 className="title-small" style={{ marginBottom: '1rem' }}>Active Matters</h3>
-                <div className="matter-list">
+                <div className="glass-panel">
+                  <h3 className="title-small" style={{ marginBottom: '1rem' }}>Active Matters</h3>
+                  <div className="matter-list">
+                    {loading ? (
+                      <div className="text-muted">Loading matters...</div>
+                    ) : matters && matters.length > 0 ? (
+                      matters.slice(0, 3).map((matter) => (
+                        <div key={matter._id} className="matter-item" onClick={() => { setActiveTab('My Matters'); setSelectedMatter(matter); }} style={{ cursor: 'pointer' }}>
+                          <span className="matter-title">{matter.title}</span>
+                          <span className={`matter-status ${matter.status === 'Needs Action' ? 'highlight' : ''}`}>{matter.status || 'Active'}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-muted">No active matters.</div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="glass-panel">
+                  <h3 className="title-small" style={{ marginBottom: '1rem' }}>Recent Documents</h3>
                   {loading ? (
-                    <div className="text-muted">Loading matters...</div>
-                  ) : matters && matters.length > 0 ? (
-                    matters.slice(0, 3).map((matter) => (
-                      <div key={matter._id} className="matter-item" onClick={() => { setActiveTab('My Matters'); setSelectedMatter(matter); }} style={{ cursor: 'pointer' }}>
-                        <span className="matter-title">{matter.title}</span>
-                        <span className={`matter-status ${matter.status === 'Needs Action' ? 'highlight' : ''}`}>{matter.status || 'Active'}</span>
-                      </div>
-                    ))
+                    <p className="text-muted">Loading vault...</p>
+                  ) : documents && documents.length > 0 ? (
+                    <div className="matter-list" style={{ marginBottom: '1rem' }}>
+                      {documents.slice(0, 3).map((doc) => (
+                        <div key={doc._id} className="matter-item">
+                          <span className="matter-title">{doc.name}</span>
+                          <span className="matter-status">{doc.category || 'Document'}</span>
+                        </div>
+                      ))}
+                    </div>
                   ) : (
-                    <div className="text-muted">No active matters.</div>
+                    <p className="text-muted">No new documents in the past 7 days.</p>
                   )}
-                </div>
-              </div>
-
-              <div className="glass-panel">
-                <h3 className="title-small" style={{ marginBottom: '1rem' }}>Recent Documents</h3>
-                {loading ? (
-                  <p className="text-muted">Loading vault...</p>
-                ) : documents && documents.length > 0 ? (
-                  <div className="matter-list" style={{ marginBottom: '1rem' }}>
-                    {documents.slice(0, 3).map((doc) => (
-                      <div key={doc._id} className="matter-item">
-                        <span className="matter-title">{doc.name}</span>
-                        <span className="matter-status">{doc.category || 'Document'}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-muted">No new documents in the past 7 days.</p>
-                )}
-                <div style={{ marginTop: 'auto', paddingTop: '1rem' }}>
-                  <button onClick={() => handleTabChange('Documents')} className="btn btn-secondary w-full">Browse Vault</button>
-                </div>
-              </div>
-
-              <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                  <h3 className="title-small">Upcoming Deadlines</h3>
-                  <button
-                    onClick={() => handleTabChange('Calendar')}
-                    style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', outline: 'none' }}
-                  >
-                    View Calendar
-                  </button>
-                </div>
-                {loading ? (
-                  <p className="text-muted">Loading calendar...</p>
-                ) : events && events.length > 0 ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                    {events.slice(0, 3).map(event => (
-                      <div
-                        key={event._id}
-                        className="event-card"
-                        style={{ cursor: 'pointer', padding: '0.85rem' }}
-                        onClick={() => handleTabChange('Calendar')}
-                      >
-                        <div className="event-date">
-                          <span className="month">{new Date(event.startDate).toLocaleString('default', { month: 'short' }).toUpperCase()}</span>
-                          <span className="day">{new Date(event.startDate).getDate()}</span>
-                        </div>
-                        <div className="event-details" style={{ flex: 1 }}>
-                          <h4 style={{ color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '0.2rem' }}>{event.title}</h4>
-                          <p style={{ color: 'var(--accent-hover)', fontSize: '0.8rem', fontWeight: 500 }}>
-                            {matters.find(m => String(m._id) === String(event.matterId))?.title || event.type || 'General Legal Appointment'}
-                          </p>
-                          {event.location && (
-                            <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '0.2rem' }}>
-                              📍 {event.location}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--text-muted)' }}>
-                    <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem', opacity: 0.5 }}>📅</div>
-                    <p style={{ fontSize: '0.85rem' }}>No upcoming deadlines scheduled.</p>
-                  </div>
-                )}
-                {events && events.length > 0 && (
                   <div style={{ marginTop: 'auto', paddingTop: '1rem' }}>
-                    <button onClick={() => handleTabChange('Calendar')} className="btn btn-secondary w-full">
-                      Open Full Calendar →
+                    <button onClick={() => handleTabChange('Documents')} className="btn btn-secondary w-full">Browse Vault</button>
+                  </div>
+                </div>
+
+                <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                    <h3 className="title-small">Upcoming Deadlines</h3>
+                    <button
+                      onClick={() => handleTabChange('Calendar')}
+                      style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', outline: 'none' }}
+                    >
+                      View Calendar
                     </button>
                   </div>
-                )}
-              </div>
-
-              <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <h3 className="title-small">Billing &amp; Outstanding Balances</h3>
-                  <button onClick={() => handleTabChange('Invoices')} style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', outline: 'none', fontWeight: 600 }}>View Invoices →</button>
+                  {loading ? (
+                    <p className="text-muted">Loading calendar...</p>
+                  ) : events && events.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                      {events.slice(0, 3).map(event => (
+                        <div
+                          key={event._id}
+                          className="event-card"
+                          style={{ cursor: 'pointer', padding: '0.85rem' }}
+                          onClick={() => handleTabChange('Calendar')}
+                        >
+                          <div className="event-date">
+                            <span className="month">{new Date(event.startDate).toLocaleString('default', { month: 'short' }).toUpperCase()}</span>
+                            <span className="day">{new Date(event.startDate).getDate()}</span>
+                          </div>
+                          <div className="event-details" style={{ flex: 1 }}>
+                            <h4 style={{ color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '0.2rem' }}>{event.title}</h4>
+                            <p style={{ color: 'var(--accent-hover)', fontSize: '0.8rem', fontWeight: 500 }}>
+                              {matters.find(m => String(m._id) === String(event.matterId))?.title || event.type || 'General Legal Appointment'}
+                            </p>
+                            {event.location && (
+                              <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '0.2rem' }}>
+                                📍 {event.location}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--text-muted)' }}>
+                      <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem', opacity: 0.5 }}>📅</div>
+                      <p style={{ fontSize: '0.85rem' }}>No upcoming deadlines scheduled.</p>
+                    </div>
+                  )}
+                  {events && events.length > 0 && (
+                    <div style={{ marginTop: 'auto', paddingTop: '1rem' }}>
+                      <button onClick={() => handleTabChange('Calendar')} className="btn btn-secondary w-full">
+                        Open Full Calendar →
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                {/* Exact Outstanding Balance matching Billing/Invoices */}
-                <div style={{
-                  padding: '1rem 1.15rem',
-                  marginBottom: '0.9rem',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: totalOutstandingBalance > 0 ? 'rgba(239, 68, 68, 0.06)' : 'rgba(22, 163, 74, 0.06)',
-                  border: `1px solid ${totalOutstandingBalance > 0 ? 'rgba(239, 68, 68, 0.3)' : 'rgba(22, 163, 74, 0.3)'}`,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '0.5rem',
-                }}>
-                  <div>
-                    <span className="meta-label" style={{ color: totalOutstandingBalance > 0 ? '#ef4444' : '#16a34a' }}>
-                      Outstanding Balance
-                    </span>
-                    <div style={{ fontSize: 'clamp(1.35rem, 2.8vw, 1.75rem)', fontWeight: 700, color: totalOutstandingBalance > 0 ? '#ef4444' : '#16a34a', marginTop: '0.15rem', wordBreak: 'break-word' }}>
-                      ₦{totalOutstandingBalance.toLocaleString()}
+                <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <h3 className="title-small">Billing &amp; Outstanding Balances</h3>
+                    <button onClick={() => handleTabChange('Invoices')} style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', outline: 'none', fontWeight: 600 }}>View Invoices →</button>
+                  </div>
+
+                  {/* Exact Outstanding Balance matching Billing/Invoices */}
+                  <div style={{
+                    padding: '1rem 1.15rem',
+                    marginBottom: '0.9rem',
+                    borderRadius: 'var(--radius-md)',
+                    backgroundColor: totalOutstandingBalance > 0 ? 'rgba(239, 68, 68, 0.06)' : 'rgba(22, 163, 74, 0.06)',
+                    border: `1px solid ${totalOutstandingBalance > 0 ? 'rgba(239, 68, 68, 0.3)' : 'rgba(22, 163, 74, 0.3)'}`,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '0.5rem',
+                  }}>
+                    <div>
+                      <span className="meta-label" style={{ color: totalOutstandingBalance > 0 ? '#ef4444' : '#16a34a' }}>
+                        Outstanding Balance
+                      </span>
+                      <div style={{ fontSize: 'clamp(1.35rem, 2.8vw, 1.75rem)', fontWeight: 700, color: totalOutstandingBalance > 0 ? '#ef4444' : '#16a34a', marginTop: '0.15rem', wordBreak: 'break-word' }}>
+                        ₦{totalOutstandingBalance.toLocaleString()}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                      <div>Total Invoiced: <strong>₦{totalInvoicedAmount.toLocaleString()}</strong></div>
+                      <div style={{ color: '#16a34a' }}>Total Paid: <strong>₦{totalPaidAmount.toLocaleString()}</strong></div>
                     </div>
                   </div>
-                  <div style={{ textAlign: 'right', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                    <div>Total Invoiced: <strong>₦{totalInvoicedAmount.toLocaleString()}</strong></div>
-                    <div style={{ color: '#16a34a' }}>Total Paid: <strong>₦{totalPaidAmount.toLocaleString()}</strong></div>
-                  </div>
-                </div>
 
-                {/* Itemized Outstanding Invoices (matches Billing tab) */}
-                {openBalanceInvoices.length > 0 ? (
-                  <div className="matter-list" style={{ gap: '0.6rem' }}>
-                    {openBalanceInvoices.slice(0, 3).map((inv) => {
-                      const paid = getInvoicePaid(inv);
-                      const bal = getInvoiceOutstanding(inv);
-                      return (
-                        <div
-                          key={inv._id}
-                          className="matter-item"
-                          style={{ cursor: 'pointer', padding: '0.75rem 0.9rem' }}
-                          onClick={() => setViewingInvoice(inv)}
-                        >
-                          <div style={{ minWidth: 0 }}>
-                            <div className="matter-title truncate" style={{ fontSize: '0.88rem' }}>
-                              {inv.description || inv.invoiceNumber}
+                  {/* Itemized Outstanding Invoices (matches Billing tab) */}
+                  {openBalanceInvoices.length > 0 ? (
+                    <div className="matter-list" style={{ gap: '0.6rem' }}>
+                      {openBalanceInvoices.slice(0, 3).map((inv) => {
+                        const paid = getInvoicePaid(inv);
+                        const bal = getInvoiceOutstanding(inv);
+                        return (
+                          <div
+                            key={inv._id}
+                            className="matter-item"
+                            style={{ cursor: 'pointer', padding: '0.75rem 0.9rem' }}
+                            onClick={() => setViewingInvoice(inv)}
+                          >
+                            <div style={{ minWidth: 0 }}>
+                              <div className="matter-title truncate" style={{ fontSize: '0.88rem' }}>
+                                {inv.description || inv.invoiceNumber}
+                              </div>
+                              <div style={{ fontSize: '0.74rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>
+                                {inv.invoiceNumber} • Due {new Date(inv.dueDate || inv.createdAt).toLocaleDateString()}
+                              </div>
                             </div>
-                            <div style={{ fontSize: '0.74rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>
-                              {inv.invoiceNumber} • Due {new Date(inv.dueDate || inv.createdAt).toLocaleDateString()}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
+                              <div style={{ textAlign: 'right' }}>
+                                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#ef4444', fontFamily: 'monospace' }}>
+                                  Bal: ₦{bal.toLocaleString()}
+                                </div>
+                                {paid > 0 && (
+                                  <div style={{ fontSize: '0.7rem', color: '#16a34a', fontFamily: 'monospace' }}>
+                                    Paid: ₦{paid.toLocaleString()} / ₦{Number(inv.amount).toLocaleString()}
+                                  </div>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                title="Download Invoice PDF"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDownloadInvoice(inv);
+                                }}
+                                className="btn btn-secondary"
+                                style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
+                              >
+                                ⬇️ PDF
+                              </button>
                             </div>
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
-                            <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#ef4444', fontFamily: 'monospace' }}>
-                                Bal: ₦{bal.toLocaleString()}
-                              </div>
-                              {paid > 0 && (
-                                <div style={{ fontSize: '0.7rem', color: '#16a34a', fontFamily: 'monospace' }}>
-                                  Paid: ₦{paid.toLocaleString()} / ₦{Number(inv.amount).toLocaleString()}
-                                </div>
+                        );
+                      })}
+                      {openBalanceInvoices.length > 3 && (
+                        <button
+                          type="button"
+                          onClick={() => handleTabChange('Invoices')}
+                          className="btn btn-secondary w-full"
+                          style={{ padding: '0.5rem', fontSize: '0.8rem' }}
+                        >
+                          View all {openBalanceInvoices.length} outstanding invoices →
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div style={{ padding: '1rem', textAlign: 'center', fontSize: '0.85rem', color: '#16a34a', backgroundColor: 'rgba(22, 163, 74, 0.05)', borderRadius: 'var(--radius-md)' }}>
+                      ✓ All invoices are settled in full.
+                    </div>
+                  )}
+                </div>
+
+                {/* Recent Messages & Matter Updates Card on Dashboard */}
+                <div className="glass-panel" style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      <h3 className="title-small">Recent Messages &amp; Matter Updates</h3>
+                      {unreadUpdates.length > 0 && (
+                        <span className="status-badge" style={{ backgroundColor: '#ef4444', color: '#fff', borderColor: '#ef4444' }}>
+                          {unreadUpdates.length} New
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleTabChange('Updates')}
+                      style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', fontWeight: 600 }}
+                    >
+                      Open All Updates →
+                    </button>
+                  </div>
+
+                  {loading ? (
+                    <p className="text-muted">Loading updates...</p>
+                  ) : updates.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+                      No messages or matter updates received yet. Updates sent by Stalwart Administration will appear here.
+                    </div>
+                  ) : (
+                    <div className="matter-list">
+                      {updates.slice(0, 3).map((msg: any) => (
+                        <div
+                          key={msg._id || msg.id}
+                          className="matter-item"
+                          style={{
+                            cursor: 'pointer',
+                            borderLeft: msg.isRead === false ? '4px solid var(--accent-primary)' : undefined,
+                            backgroundColor: msg.isRead === false ? 'rgba(213, 170, 109, 0.08)' : undefined,
+                          }}
+                          onClick={() => {
+                            handleMarkUpdateRead(msg);
+                            handleTabChange('Updates');
+                          }}
+                        >
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              {msg.isRead === false && (
+                                <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'var(--accent-primary)', color: 'var(--text-primary)' }}>
+                                  NEW
+                                </span>
+                              )}
+                              <span className="matter-title">{msg.subject || 'Official Firm Update'}</span>
+                              {msg.matterTitle && (
+                                <span style={{ fontSize: '0.72rem', color: 'var(--accent-hover)', fontWeight: 600 }}>
+                                  • ⚖️ {msg.matterTitle}
+                                </span>
                               )}
                             </div>
-                            <button
-                              type="button"
-                              title="Download Invoice PDF"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDownloadInvoice(inv);
-                              }}
-                              className="btn btn-secondary"
-                              style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
-                            >
-                              ⬇️ PDF
-                            </button>
+                            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }} className="truncate">
+                              {msg.body || msg.message}
+                            </p>
                           </div>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                            {new Date(msg.sentAt || msg.createdAt).toLocaleDateString()}
+                          </span>
                         </div>
-                      );
-                    })}
-                    {openBalanceInvoices.length > 3 && (
-                      <button
-                        type="button"
-                        onClick={() => handleTabChange('Invoices')}
-                        className="btn btn-secondary w-full"
-                        style={{ padding: '0.5rem', fontSize: '0.8rem' }}
-                      >
-                        View all {openBalanceInvoices.length} outstanding invoices →
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <div style={{ padding: '1rem', textAlign: 'center', fontSize: '0.85rem', color: '#16a34a', backgroundColor: 'rgba(22, 163, 74, 0.05)', borderRadius: 'var(--radius-md)' }}>
-                    ✓ All invoices are settled in full.
-                  </div>
-                )}
-              </div>
-
-              {/* Recent Messages & Matter Updates Card on Dashboard */}
-              <div className="glass-panel" style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                    <h3 className="title-small">Recent Messages &amp; Matter Updates</h3>
-                    {unreadUpdates.length > 0 && (
-                      <span className="status-badge" style={{ backgroundColor: '#ef4444', color: '#fff', borderColor: '#ef4444' }}>
-                        {unreadUpdates.length} New
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleTabChange('Updates')}
-                    style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', fontWeight: 600 }}
-                  >
-                    Open All Updates →
-                  </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-
-                {loading ? (
-                  <p className="text-muted">Loading updates...</p>
-                ) : updates.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-                    No messages or matter updates received yet. Updates sent by Stalwart Administration will appear here.
-                  </div>
-                ) : (
-                  <div className="matter-list">
-                    {updates.slice(0, 3).map((msg: any) => (
-                      <div
-                        key={msg._id || msg.id}
-                        className="matter-item"
-                        style={{
-                          cursor: 'pointer',
-                          borderLeft: msg.isRead === false ? '4px solid var(--accent-primary)' : undefined,
-                          backgroundColor: msg.isRead === false ? 'rgba(213, 170, 109, 0.08)' : undefined,
-                        }}
-                        onClick={() => {
-                          handleMarkUpdateRead(msg);
-                          handleTabChange('Updates');
-                        }}
-                      >
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                            {msg.isRead === false && (
-                              <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'var(--accent-primary)', color: 'var(--text-primary)' }}>
-                                NEW
-                              </span>
-                            )}
-                            <span className="matter-title">{msg.subject || 'Official Firm Update'}</span>
-                            {msg.matterTitle && (
-                              <span style={{ fontSize: '0.72rem', color: 'var(--accent-hover)', fontWeight: 600 }}>
-                                • ⚖️ {msg.matterTitle}
-                              </span>
-                            )}
-                          </div>
-                          <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }} className="truncate">
-                            {msg.body || msg.message}
-                          </p>
-                        </div>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                          {new Date(msg.sentAt || msg.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
               </div>
             </div>
           )}
