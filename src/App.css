@@ -171,8 +171,25 @@
   margin-left: 280px;
   width: calc(100% - 280px);
   min-width: 0;
-  padding: 2.5rem 3rem;
+  padding: 2.25rem 2.5rem;
   max-width: 1400px;
+  overflow-x: clip;
+}
+
+.portal-content {
+  width: 100%;
+  min-width: 0;
+}
+
+.matter-hero-banner {
+  padding: clamp(1.25rem, 3.5vw, 2.5rem);
+  background-color: var(--text-primary);
+  color: #fff;
+  border-radius: var(--radius-md);
+  position: relative;
+  overflow: hidden;
+  border: none;
+  box-shadow: var(--shadow-lg);
 }
 
 .portal-header {
@@ -223,17 +240,25 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.75rem;
   padding: 0.95rem 1rem;
   background: var(--bg-primary);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  transition: transform var(--transition-fast);
+  min-width: 0;
+  max-width: 100%;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.matter-item > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .matter-item:hover {
-  transform: translateX(4px);
   border-color: var(--border-strong);
+  background: var(--bg-secondary);
 }
 
 .matter-title {
@@ -577,11 +602,56 @@
   .portal-header {
     margin-bottom: 1.25rem;
   }
+
+  .desktop-only-bell {
+    display: none !important;
+  }
+
+  .notif-dropdown {
+    top: 66px;
+    right: 0.75rem;
+    left: auto;
+    width: min(400px, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 80px);
+  }
 }
 
 @media (max-width: 640px) {
   .portal-main {
-    padding: 1.15rem 0.9rem 2.25rem;
+    padding: 1rem 0.85rem calc(2.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .portal-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.65rem;
+  }
+
+  .header-actions {
+    width: 100%;
+    gap: 0.5rem;
+  }
+
+  .notif-dropdown {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: none;
+  }
+
+  .live-toast-alert {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    max-width: none;
+  }
+
+  .alert-banner {
+    padding: 0.85rem 1rem;
+  }
+
+  .alert-banner .btn {
+    width: 100%;
   }
 
   .login-page-wrap {
@@ -653,11 +723,11 @@
   background: rgba(0, 15, 36, 0.72);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
-  z-index: 90;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: 0.75rem;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }

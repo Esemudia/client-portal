@@ -403,7 +403,7 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(7, 1fr)',
+              gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
               textAlign: 'center',
               fontWeight: 600,
               fontSize: '0.8rem',
@@ -428,7 +428,7 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(7, 1fr)',
+              gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
               gap: '4px',
               minHeight: '480px',
             }}
@@ -578,7 +578,7 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
                     onClick={() => setSelectedEvent(ev)}
                   >
                     {/* Left: Date Block & Basic Info */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flex: 1, minWidth: '240px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flex: '1 1 200px', minWidth: 0 }}>
                       <div className="event-date">
                         <span className="month">{dateObj.toLocaleString('default', { month: 'short' }).toUpperCase()}</span>
                         <span className="day">{dateObj.getDate()}</span>

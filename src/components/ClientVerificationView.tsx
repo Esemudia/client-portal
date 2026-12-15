@@ -423,7 +423,7 @@ export default function ClientVerificationView({ clientInfo, matters = [] }: Cli
                   gap: '1rem'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', minWidth: '240px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flex: '1 1 200px', minWidth: 0 }}>
                   <div style={{
                     width: '42px',
                     height: '42px',
@@ -575,7 +575,7 @@ export default function ClientVerificationView({ clientInfo, matters = [] }: Cli
                   <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0A192F' }}>{selectedCertificate.verificationCode}</span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
                   <div>
                     <span style={{ fontSize: '0.75rem', color: '#666', display: 'block' }}>Instrument Title:</span>
                     <strong>{selectedCertificate.documentTitle || 'Legal Instrument'}</strong>

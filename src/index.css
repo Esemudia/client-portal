@@ -167,13 +167,15 @@ p {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   padding: var(--spacing-xl);
-  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
 }
 
 .glass-panel:hover {
   border-color: var(--border-strong);
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 /* Inputs */
@@ -216,17 +218,17 @@ p {
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
 
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .animate-fade-in {
-  animation: fadeIn var(--transition-slow) forwards;
+  animation: fadeIn var(--transition-slow) ease-out;
 }
 
 /* Layout Utilities */
@@ -264,14 +266,22 @@ p {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--spacing-xl);
+  width: 100%;
 }
 
 .grid-1 {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-lg);
+  width: 100%;
+}
+
+.grid-2 > *,
+.grid-1 > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .matter-card {
@@ -304,7 +314,7 @@ p {
 }
 
 .status-badge {
-  padding: 0.35rem 1rem;
+  padding: 0.35rem 0.9rem;
   background-color: var(--bg-primary);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-full);
@@ -313,6 +323,10 @@ p {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-secondary);
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.3;
 }
 
 .matter-card-meta {
@@ -326,23 +340,23 @@ p {
 
 @media (max-width: 900px) {
   .grid-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-lg);
   }
 }
 
 @media (max-width: 640px) {
   .glass-panel {
-    padding: 1.25rem;
+    padding: 1.1rem;
   }
 
   .btn {
-    padding: 0.65rem 1.15rem;
+    padding: 0.65rem 1rem;
     font-size: 0.85rem;
   }
 
   .status-badge {
-    padding: 0.25rem 0.75rem;
+    padding: 0.25rem 0.7rem;
     font-size: 0.7rem;
   }
 }

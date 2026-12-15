@@ -49,6 +49,19 @@ function App() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
 
+  // Prevent background page scroll bleed when mobile drawer or modals are open
+  useEffect(() => {
+    const locked = mobileMenuOpen || Boolean(viewingInvoice) || isPasswordModalOpen;
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = locked ? 'hidden' : '';
+    }
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.body.style.overflow = '';
+      }
+    };
+  }, [mobileMenuOpen, viewingInvoice, isPasswordModalOpen]);
+
   useEffect(() => {
     async function loadDashboardData() {
       try {
@@ -533,7 +546,7 @@ function App() {
             )}
             <button
               type="button"
-              className="notif-bell-btn"
+              className="notif-bell-btn desktop-only-bell"
               aria-label="Notifications and alerts"
               onClick={() => setNotifOpen(v => !v)}
               title="Notifications & Alerts"
@@ -1089,7 +1102,7 @@ function App() {
                     value={updatesMatterFilter}
                     onChange={(e) => setUpdatesMatterFilter(e.target.value)}
                     className="input-field"
-                    style={{ padding: '0.45rem 0.75rem', fontSize: '0.82rem', minWidth: '180px' }}
+                    style={{ padding: '0.45rem 0.75rem', fontSize: '0.82rem', flex: '1 1 180px', maxWidth: '100%' }}
                   >
                     <option value="all">All Matters</option>
                     {matters.map((m: any) => (
@@ -1347,16 +1360,7 @@ function App() {
 
           {activeTab === 'My Matters' && selectedMatter && (
             <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <div className="glass-panel" style={{
-                padding: '2.5rem',
-                backgroundColor: 'var(--text-primary)',
-                color: '#fff',
-                borderRadius: 'var(--radius-md)',
-                position: 'relative',
-                overflow: 'hidden',
-                border: 'none',
-                boxShadow: 'var(--shadow-lg)'
-              }}>
+              <div className="glass-panel matter-hero-banner">
 
                 {/* Decorative scale background subtle pattern */}
                 <div style={{ position: 'absolute', right: '-20px', top: '-10px', fontSize: '15rem', opacity: 0.05, color: '#fff', pointerEvents: 'none' }}>
@@ -1902,9 +1906,12 @@ function App() {
               <p className="text-secondary" style={{ marginTop: '0.5rem' }}>Our team is preparing this tailored experience.</p>
             </div>
           )}
-          {isPasswordModalOpen && (
-            <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-              <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '440px', padding: '2rem' }}>
+        </div>
+      </main>
+
+      {isPasswordModalOpen && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', overflowY: 'auto' }}>
+          <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '440px', padding: 'clamp(1.25rem, 4vw, 2rem)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
                   <h3 className="title-small">
                     {clientInfo?.hasPassword ? 'Update Portal Password' : 'Set Portal Password'}
@@ -2224,8 +2231,6 @@ function App() {
               </div>
             );
           })()}
-        </div>
-      </main>
     </div>
   );
 }
