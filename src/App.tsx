@@ -210,6 +210,24 @@ function App() {
   const getMatterSuitNumber = (m: any): string =>
     String(m?.suitNumber || m?.court?.suitNumber || m?.court?.caseNumber || '').trim();
 
+  const getUpdateMatterDisplay = (msg: any) => {
+    const linked = msg?.matterId
+      ? matters.find(
+          (m: any) =>
+            String(m._id) === String(msg.matterId) ||
+            (m.matterNumber && String(m.matterNumber) === String(msg.matterId)),
+        )
+      : null;
+    const suitNo = getMatterSuitNumber(linked) || String(msg?.suitNumber || '').trim();
+    const baseTitle =
+      msg?.matterTitle ||
+      (linked
+        ? `${linked.matterNumber ? `[${linked.matterNumber}] ` : ''}${linked.title || ''}`.trim()
+        : '');
+    const titleHasSuitNo = Boolean(suitNo && baseTitle.toLowerCase().includes(suitNo.toLowerCase()));
+    return { linked, suitNo, baseTitle, showSeparateSuitNo: Boolean(suitNo && !titleHasSuitNo) };
+  };
+
   // Color-coded Matter / Case Status styling (supports both light cards & dark hero banner)
   const getMatterStatusStyle = (rawStatus?: string, onDark = false) => {
     const normalized = String(rawStatus || 'active').trim().toLowerCase().replace(/[\s-]+/g, '_');
@@ -618,6 +636,16 @@ function App() {
                       <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
                         {u.subject || 'New Update from Administration'}
                       </div>
+                      {(() => {
+                        const meta = getUpdateMatterDisplay(u);
+                        if (!meta.baseTitle && !meta.suitNo) return null;
+                        return (
+                          <div style={{ fontSize: '0.73rem', color: 'var(--accent-hover)', fontWeight: 600, marginTop: '0.15rem' }}>
+                            ⚖️ {meta.baseTitle}
+                            {meta.showSeparateSuitNo ? ` • Suit No: ${meta.suitNo}` : ''}
+                          </div>
+                        );
+                      })()}
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }} className="truncate">
                         {u.body || u.message}
                       </div>
@@ -731,7 +759,11 @@ function App() {
                       </div>
                       <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                         Latest: <strong>{unreadUpdates[0].subject || 'Official Update'}</strong>
-                        {unreadUpdates[0].matterTitle ? ` (${unreadUpdates[0].matterTitle})` : ''}
+                        {(() => {
+                          const meta = getUpdateMatterDisplay(unreadUpdates[0]);
+                          if (!meta.baseTitle && !meta.suitNo) return null;
+                          return ` (${meta.baseTitle}${meta.showSeparateSuitNo ? ` • Suit No: ${meta.suitNo}` : ''})`;
+                        })()}
                       </div>
                     </div>
                   </div>
@@ -841,11 +873,35 @@ function App() {
                                 </span>
                               )}
                               <span className="matter-title">{msg.subject || 'Official Firm Update'}</span>
-                              {msg.matterTitle && (
-                                <span style={{ fontSize: '0.72rem', color: 'var(--accent-hover)', fontWeight: 600 }}>
-                                  • ⚖️ {msg.matterTitle}
-                                </span>
-                              )}
+                              {(() => {
+                                const meta = getUpdateMatterDisplay(msg);
+                                if (!meta.baseTitle && !meta.suitNo) return null;
+                                return (
+                                  <>
+                                    {meta.baseTitle && (
+                                      <span style={{ fontSize: '0.72rem', color: 'var(--accent-hover)', fontWeight: 600 }}>
+                                        • ⚖️ {meta.baseTitle}
+                                      </span>
+                                    )}
+                                    {meta.showSeparateSuitNo && (
+                                      <span
+                                        style={{
+                                          fontSize: '0.72rem',
+                                          fontFamily: 'monospace',
+                                          fontWeight: 700,
+                                          padding: '0.1rem 0.45rem',
+                                          borderRadius: '4px',
+                                          backgroundColor: 'rgba(213, 170, 109, 0.16)',
+                                          border: '1px solid rgba(213, 170, 109, 0.45)',
+                                          color: 'var(--text-primary)',
+                                        }}
+                                      >
+                                        Suit No: {meta.suitNo}
+                                      </span>
+                                    )}
+                                  </>
+                                );
+                              })()}
                             </div>
                             <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }} className="truncate">
                               {msg.body || msg.message}
@@ -1169,29 +1225,36 @@ function App() {
                             </div>
 
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                              {(msg.matterTitle || linkedMatter) && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleMarkUpdateRead(msg);
-                                    if (linkedMatter) {
-                                      setActiveTab('My Matters');
-                                      setSelectedMatter(linkedMatter);
-                                    }
-                                  }}
-                                  className="status-badge"
-                                  style={{
-                                    cursor: linkedMatter ? 'pointer' : 'default',
-                                    backgroundColor: 'var(--accent-subtle)',
-                                    borderColor: 'var(--accent-primary)',
-                                    color: 'var(--text-primary)',
-                                    textTransform: 'none',
-                                  }}
-                                >
-                                  ⚖️ {msg.matterTitle || linkedMatter?.title}
-                                </button>
-                              )}
+                              {(() => {
+                                const meta = getUpdateMatterDisplay(msg);
+                                if (!meta.baseTitle && !meta.suitNo) return null;
+                                return (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleMarkUpdateRead(msg);
+                                        if (linkedMatter) {
+                                          setActiveTab('My Matters');
+                                          setSelectedMatter(linkedMatter);
+                                        }
+                                      }}
+                                      className="status-badge"
+                                      style={{
+                                        cursor: linkedMatter ? 'pointer' : 'default',
+                                        backgroundColor: 'var(--accent-subtle)',
+                                        borderColor: 'var(--accent-primary)',
+                                        color: 'var(--text-primary)',
+                                        textTransform: 'none',
+                                      }}
+                                    >
+                                      ⚖️ {meta.baseTitle || linkedMatter?.title}
+                                      {meta.showSeparateSuitNo ? ` • Suit No: ${meta.suitNo}` : ''}
+                                    </button>
+                                  </>
+                                );
+                              })()}
                               {msg.emailStatus === 'sent' && (
                                 <span className="status-badge" style={{ backgroundColor: 'rgba(22, 163, 74, 0.08)', borderColor: '#16a34a', color: '#16a34a', textTransform: 'none' }}>
                                   📧 Emailed
