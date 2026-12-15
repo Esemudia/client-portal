@@ -494,6 +494,7 @@ export default function ClientVerificationView({ clientInfo, matters = [] }: Cli
           inset: 0,
           backgroundColor: 'rgba(0, 0, 0, 0.75)',
           backdropFilter: 'blur(5px)',
+          WebkitBackdropFilter: 'blur(5px)',
           zIndex: 9999,
           display: 'flex',
           alignItems: 'center',

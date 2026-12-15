@@ -2,6 +2,7 @@
 .portal-layout {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   position: relative;
 }
@@ -27,12 +28,14 @@
   top: 0;
   left: 0;
   height: 100vh;
+  height: 100dvh;
   border-radius: 0;
   border: none;
   background: var(--text-primary);
-  padding: 2rem 1.5rem;
+  padding: 2rem 1.5rem calc(2rem + env(safe-area-inset-bottom, 0px));
   z-index: 40;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   transition: transform 250ms cubic-bezier(0.4, 0, 0.2, 1), visibility 250ms;
 }
 
@@ -410,7 +413,9 @@
   right: 1.5rem;
   width: min(400px, calc(100vw - 2rem));
   max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--bg-secondary);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
@@ -493,6 +498,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    position: -webkit-sticky;
     position: sticky;
     top: 0;
     left: 0;
@@ -539,6 +545,7 @@
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(2px);
     backdrop-filter: blur(2px);
     z-index: 35;
   }
@@ -644,6 +651,7 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 15, 36, 0.72);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   z-index: 90;
   display: flex;
@@ -651,12 +659,14 @@
   justify-content: center;
   padding: 1rem;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .invoice-modal-shell {
   width: 100%;
   max-width: 780px;
   max-height: 92vh;
+  max-height: 92dvh;
   display: flex;
   flex-direction: column;
   background: var(--bg-secondary);

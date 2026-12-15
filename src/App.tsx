@@ -68,13 +68,23 @@ function App() {
         ]);
 
         setClientInfo(clientData);
-        const clientMatters = mattersData.filter((m: any) => String(m.clientId) === String(clientId));
+        const isArchivedMatter = (m: any) =>
+          String(m?.status || '').trim().toLowerCase() === 'archived';
+        const allClientMatters = (mattersData || []).filter(
+          (m: any) => String(m.clientId) === String(clientId)
+        );
+        const archivedMatterIds = new Set(
+          allClientMatters.filter(isArchivedMatter).map((m: any) => String(m._id))
+        );
+        const clientMatters = allClientMatters.filter((m: any) => !isArchivedMatter(m));
         setMatters(clientMatters || []);
 
         const clientMatterIds = clientMatters.map((m: any) => String(m._id));
-        const clientDocs = docsData.filter((d: any) =>
-          String(d.clientId) === String(clientId) || clientMatterIds.includes(String(d.matterId))
-        );
+        const clientDocs = (docsData || []).filter((d: any) => {
+          const mid = d.matterId ? String(d.matterId) : '';
+          if (mid && archivedMatterIds.has(mid)) return false;
+          return String(d.clientId) === String(clientId) || (mid && clientMatterIds.includes(mid));
+        });
         setDocuments(clientDocs || []);
 
         const clientInvoices = (invoicesData || []).filter((inv: any) =>
@@ -82,9 +92,11 @@ function App() {
         );
         setInvoices(clientInvoices);
 
-        const clientEvents = (eventsData || []).filter((ev: any) =>
-          String(ev.clientId) === String(clientId) || clientMatterIds.includes(String(ev.matterId))
-        ).sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+        const clientEvents = (eventsData || []).filter((ev: any) => {
+          const mid = ev.matterId ? String(ev.matterId) : '';
+          if (mid && archivedMatterIds.has(mid)) return false;
+          return String(ev.clientId) === String(clientId) || (mid && clientMatterIds.includes(mid));
+        }).sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
         setEvents(clientEvents);
 
         const clientUpdates = (Array.isArray(commsData) ? commsData : [])
@@ -181,6 +193,56 @@ function App() {
   const totalPaidAmount = invoices.reduce((sum, inv) => sum + getInvoicePaid(inv), 0);
   const totalOutstandingBalance = invoices.reduce((sum, inv) => sum + getInvoiceOutstanding(inv), 0);
   const openBalanceInvoices = invoices.filter(inv => getInvoiceOutstanding(inv) > 0);
+
+  const getMatterSuitNumber = (m: any): string =>
+    String(m?.suitNumber || m?.court?.suitNumber || m?.court?.caseNumber || '').trim();
+
+  // Color-coded Matter / Case Status styling (supports both light cards & dark hero banner)
+  const getMatterStatusStyle = (rawStatus?: string, onDark = false) => {
+    const normalized = String(rawStatus || 'active').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    const label = String(rawStatus || 'Active')
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+
+    if (['active', 'open', 'ongoing', 'in_progress', 'hearing'].includes(normalized)) {
+      return onDark
+        ? { label, bg: 'rgba(34, 197, 94, 0.22)', border: '#4ade80', color: '#86efac', dot: '#22c55e' }
+        : { label, bg: 'rgba(22, 163, 74, 0.12)', border: 'rgba(22, 163, 74, 0.45)', color: '#15803d', dot: '#16a34a' };
+    }
+    if (['pending', 'awaiting', 'needs_action', 'under_review', 'review', 'filing'].includes(normalized)) {
+      return onDark
+        ? { label, bg: 'rgba(245, 158, 11, 0.22)', border: '#fbbf24', color: '#fde68a', dot: '#f59e0b' }
+        : { label, bg: 'rgba(245, 158, 11, 0.13)', border: 'rgba(217, 119, 6, 0.45)', color: '#b45309', dot: '#f59e0b' };
+    }
+    if (['on_hold', 'stayed', 'adjourned', 'paused', 'suspended'].includes(normalized)) {
+      return onDark
+        ? { label, bg: 'rgba(249, 115, 22, 0.22)', border: '#fb923c', color: '#fed7aa', dot: '#f97316' }
+        : { label, bg: 'rgba(249, 115, 22, 0.12)', border: 'rgba(234, 88, 12, 0.45)', color: '#c2410c', dot: '#f97316' };
+    }
+    if (['completed', 'concluded', 'settled', 'resolved', 'won', 'finished'].includes(normalized) || normalized.includes('judgement') || normalized.includes('judgment')) {
+      return onDark
+        ? { label, bg: 'rgba(14, 165, 233, 0.22)', border: '#38bdf8', color: '#bae6fd', dot: '#0ea5e9' }
+        : { label, bg: 'rgba(14, 165, 233, 0.12)', border: 'rgba(2, 132, 199, 0.45)', color: '#0369a1', dot: '#0284c7' };
+    }
+    if (['archived'].includes(normalized)) {
+      return onDark
+        ? { label, bg: 'rgba(167, 139, 250, 0.22)', border: '#a78bfa', color: '#ddd6fe', dot: '#8b5cf6' }
+        : { label, bg: 'rgba(139, 92, 246, 0.12)', border: 'rgba(124, 58, 237, 0.4)', color: '#6d28d9', dot: '#7c3aed' };
+    }
+    if (['urgent', 'overdue', 'lost', 'dismissed', 'rejected', 'cancelled', 'canceled'].includes(normalized)) {
+      return onDark
+        ? { label, bg: 'rgba(239, 68, 68, 0.22)', border: '#f87171', color: '#fecaca', dot: '#ef4444' }
+        : { label, bg: 'rgba(239, 68, 68, 0.12)', border: 'rgba(220, 38, 38, 0.45)', color: '#b91c1c', dot: '#ef4444' };
+    }
+    if (['closed', 'inactive', 'withdrawn'].includes(normalized)) {
+      return onDark
+        ? { label, bg: 'rgba(148, 163, 184, 0.22)', border: '#94a3b8', color: '#e2e8f0', dot: '#94a3b8' }
+        : { label, bg: 'rgba(100, 116, 139, 0.14)', border: 'rgba(100, 116, 139, 0.4)', color: '#475569', dot: '#64748b' };
+    }
+    return onDark
+      ? { label, bg: 'rgba(213, 170, 109, 0.2)', border: '#D5AA6D', color: '#f3dec0', dot: '#D5AA6D' }
+      : { label, bg: 'rgba(213, 170, 109, 0.16)', border: 'rgba(184, 140, 75, 0.45)', color: '#926d35', dot: '#b88c4b' };
+  };
 
   const buildExportInvoiceData = (inv: any): ExportInvoiceData => {
     const linkedMatter = inv?.caseId
@@ -678,16 +740,126 @@ function App() {
                     {loading ? (
                       <div className="text-muted">Loading matters...</div>
                     ) : matters && matters.length > 0 ? (
-                      matters.slice(0, 3).map((matter) => (
-                        <div key={matter._id} className="matter-item" onClick={() => { setActiveTab('My Matters'); setSelectedMatter(matter); }} style={{ cursor: 'pointer' }}>
-                          <span className="matter-title">{matter.title}</span>
-                          <span className={`matter-status ${matter.status === 'Needs Action' ? 'highlight' : ''}`}>{matter.status || 'Active'}</span>
-                        </div>
-                      ))
+                      matters.slice(0, 3).map((matter) => {
+                        const st = getMatterStatusStyle(matter.status);
+                        const suitNo = getMatterSuitNumber(matter);
+                        return (
+                          <div key={matter._id} className="matter-item" onClick={() => { setActiveTab('My Matters'); setSelectedMatter(matter); }} style={{ cursor: 'pointer' }}>
+                            <div style={{ minWidth: 0 }}>
+                              <span className="matter-title" style={{ display: 'block' }}>{matter.title}</span>
+                              {suitNo && (
+                                <span style={{ fontSize: '0.74rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>
+                                  Suit No: {suitNo}
+                                </span>
+                              )}
+                            </div>
+                            <span
+                              className="matter-status"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.35rem',
+                                backgroundColor: st.bg,
+                                border: `1px solid ${st.border}`,
+                                color: st.color,
+                                fontWeight: 600,
+                                flexShrink: 0,
+                              }}
+                            >
+                              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: st.dot, display: 'inline-block' }} />
+                              {st.label}
+                            </span>
+                          </div>
+                        );
+                      })
                     ) : (
                       <div className="text-muted">No active matters.</div>
                     )}
                   </div>
+                </div>
+
+                {/* Recent Messages & Matter Updates Card on Dashboard (2nd item, before Recent Documents) */}
+                <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      <h3 className="title-small">Recent Messages &amp; Matter Updates</h3>
+                      {unreadUpdates.length > 0 && (
+                        <span className="status-badge" style={{ backgroundColor: '#ef4444', color: '#fff', borderColor: '#ef4444' }}>
+                          {unreadUpdates.length} New
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleTabChange('Updates')}
+                      style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', fontWeight: 600 }}
+                    >
+                      Open All Updates →
+                    </button>
+                  </div>
+
+                  {loading ? (
+                    <p className="text-muted">Loading updates...</p>
+                  ) : updates.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+                      No messages or matter updates received yet. Updates sent by Stalwart Administration will appear here.
+                    </div>
+                  ) : (
+                    <div className="matter-list">
+                      {updates.slice(0, 3).map((msg: any) => (
+                        <div
+                          key={msg._id || msg.id}
+                          className="matter-item"
+                          style={{
+                            cursor: 'pointer',
+                            borderLeft: msg.isRead === false ? '4px solid var(--accent-primary)' : undefined,
+                            backgroundColor: msg.isRead === false ? 'rgba(213, 170, 109, 0.08)' : undefined,
+                          }}
+                          onClick={() => {
+                            handleMarkUpdateRead(msg);
+                            handleTabChange('Updates');
+                          }}
+                        >
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              {msg.isRead === false && (
+                                <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'var(--accent-primary)', color: 'var(--text-primary)' }}>
+                                  NEW
+                                </span>
+                              )}
+                              <span className="matter-title">{msg.subject || 'Official Firm Update'}</span>
+                              {msg.matterTitle && (
+                                <span style={{ fontSize: '0.72rem', color: 'var(--accent-hover)', fontWeight: 600 }}>
+                                  • ⚖️ {msg.matterTitle}
+                                </span>
+                              )}
+                            </div>
+                            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }} className="truncate">
+                              {msg.body || msg.message}
+                            </p>
+                            {(msg.nextStep || msg.followUpDate) && (
+                              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem', fontSize: '0.75rem' }}>
+                                {msg.nextStep && (
+                                  <span style={{ padding: '0.15rem 0.5rem', borderRadius: '4px', backgroundColor: 'rgba(245, 158, 11, 0.14)', border: '1px solid rgba(217, 119, 6, 0.35)', color: '#b45309', fontWeight: 600 }}>
+                                    🎯 Next Step: {msg.nextStep.length > 65 ? `${msg.nextStep.slice(0, 62)}...` : msg.nextStep}
+                                  </span>
+                                )}
+                                {msg.followUpDate && (
+                                  <span style={{ padding: '0.15rem 0.5rem', borderRadius: '4px', backgroundColor: 'rgba(59, 130, 246, 0.12)', border: '1px solid rgba(59, 130, 246, 0.35)', color: '#1d4ed8', fontWeight: 600 }}>
+                                    📅 Follow-Up: {new Date(msg.followUpDate).toLocaleDateString()}
+                                    {msg.followUpTime ? ` • ${msg.followUpTime}` : ''}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                            {new Date(msg.sentAt || msg.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="glass-panel">
@@ -765,7 +937,7 @@ function App() {
                   )}
                 </div>
 
-                <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column' }}>
+                <div className="glass-panel" style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <h3 className="title-small">Billing &amp; Outstanding Balances</h3>
                     <button onClick={() => handleTabChange('Invoices')} style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', outline: 'none', fontWeight: 600 }}>View Invoices →</button>
@@ -860,75 +1032,6 @@ function App() {
                   ) : (
                     <div style={{ padding: '1rem', textAlign: 'center', fontSize: '0.85rem', color: '#16a34a', backgroundColor: 'rgba(22, 163, 74, 0.05)', borderRadius: 'var(--radius-md)' }}>
                       ✓ All invoices are settled in full.
-                    </div>
-                  )}
-                </div>
-
-                {/* Recent Messages & Matter Updates Card on Dashboard */}
-                <div className="glass-panel" style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '0.75rem', flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <h3 className="title-small">Recent Messages &amp; Matter Updates</h3>
-                      {unreadUpdates.length > 0 && (
-                        <span className="status-badge" style={{ backgroundColor: '#ef4444', color: '#fff', borderColor: '#ef4444' }}>
-                          {unreadUpdates.length} New
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleTabChange('Updates')}
-                      style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', fontSize: '0.85rem', cursor: 'pointer', fontWeight: 600 }}
-                    >
-                      Open All Updates →
-                    </button>
-                  </div>
-
-                  {loading ? (
-                    <p className="text-muted">Loading updates...</p>
-                  ) : updates.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-                      No messages or matter updates received yet. Updates sent by Stalwart Administration will appear here.
-                    </div>
-                  ) : (
-                    <div className="matter-list">
-                      {updates.slice(0, 3).map((msg: any) => (
-                        <div
-                          key={msg._id || msg.id}
-                          className="matter-item"
-                          style={{
-                            cursor: 'pointer',
-                            borderLeft: msg.isRead === false ? '4px solid var(--accent-primary)' : undefined,
-                            backgroundColor: msg.isRead === false ? 'rgba(213, 170, 109, 0.08)' : undefined,
-                          }}
-                          onClick={() => {
-                            handleMarkUpdateRead(msg);
-                            handleTabChange('Updates');
-                          }}
-                        >
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                              {msg.isRead === false && (
-                                <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'var(--accent-primary)', color: 'var(--text-primary)' }}>
-                                  NEW
-                                </span>
-                              )}
-                              <span className="matter-title">{msg.subject || 'Official Firm Update'}</span>
-                              {msg.matterTitle && (
-                                <span style={{ fontSize: '0.72rem', color: 'var(--accent-hover)', fontWeight: 600 }}>
-                                  • ⚖️ {msg.matterTitle}
-                                </span>
-                              )}
-                            </div>
-                            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }} className="truncate">
-                              {msg.body || msg.message}
-                            </p>
-                          </div>
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                            {new Date(msg.sentAt || msg.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                      ))}
                     </div>
                   )}
                 </div>
@@ -1109,6 +1212,50 @@ function App() {
                           }}>
                             {msg.body || msg.message}
                           </div>
+
+                          {(msg.nextStep || msg.followUpDate) && (
+                            <div style={{
+                              marginTop: '0.85rem',
+                              padding: '0.9rem 1rem',
+                              borderRadius: 'var(--radius-md)',
+                              background: 'rgba(245, 158, 11, 0.09)',
+                              border: '1px solid rgba(217, 119, 6, 0.35)',
+                              borderLeft: '4px solid var(--accent-primary)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '0.5rem',
+                            }}>
+                              <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#92400e' }}>
+                                🎯 Action / Next Step &amp; Follow-Up
+                              </div>
+                              {msg.nextStep && (
+                                <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>
+                                  <strong>Next Step:</strong> {msg.nextStep}
+                                </div>
+                              )}
+                              {msg.followUpDate && (
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem', paddingTop: msg.nextStep ? '0.45rem' : 0, borderTop: msg.nextStep ? '1px dashed rgba(217, 119, 6, 0.35)' : undefined }}>
+                                  <div style={{ fontSize: '0.84rem', color: 'var(--text-primary)', fontWeight: 600 }}>
+                                    📅 Follow-Up Date: {new Date(msg.followUpDate).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
+                                    {msg.followUpTime ? ` at ${msg.followUpTime}` : ''}
+                                    {msg.followUpLocation ? ` • 📍 ${msg.followUpLocation}` : ''}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleMarkUpdateRead(msg);
+                                      handleTabChange('Calendar');
+                                    }}
+                                    className="btn btn-secondary"
+                                    style={{ padding: '0.35rem 0.8rem', fontSize: '0.76rem' }}
+                                  >
+                                    📅 View on Calendar →
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -1135,35 +1282,64 @@ function App() {
                 </div>
               ) : (
                 <div className="grid-1">
-                  {matters.map((matter) => (
-                    <div key={matter._id} className="glass-panel matter-card" onClick={() => setSelectedMatter(matter)}>
-                      <div className="matter-card-accent" />
-                      <div className="matter-card-header">
-                        <div>
-                          <h4 className="title-small" style={{ color: 'var(--accent-primary)', marginBottom: '0.25rem' }}>{matter.title}</h4>
-                          <div style={{ fontSize: '0.85rem', fontFamily: 'monospace', color: 'var(--text-muted)' }}>{matter.matterNumber}</div>
+                  {matters.map((matter) => {
+                    const st = getMatterStatusStyle(matter.status);
+                    const suitNo = getMatterSuitNumber(matter);
+                    return (
+                      <div key={matter._id} className="glass-panel matter-card" onClick={() => setSelectedMatter(matter)}>
+                        <div className="matter-card-accent" style={{ backgroundColor: st.dot }} />
+                        <div className="matter-card-header">
+                          <div>
+                            <h4 className="title-small" style={{ color: 'var(--accent-primary)', marginBottom: '0.25rem' }}>{matter.title}</h4>
+                            <div style={{ fontSize: '0.85rem', fontFamily: 'monospace', color: 'var(--text-muted)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+                              <span>{matter.matterNumber}</span>
+                              {suitNo && (
+                                <span style={{ padding: '0.1rem 0.5rem', borderRadius: '4px', backgroundColor: 'rgba(213, 170, 109, 0.14)', border: '1px solid rgba(213, 170, 109, 0.45)', color: 'var(--text-primary)', fontSize: '0.76rem', fontWeight: 600 }}>
+                                  Suit No: {suitNo}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div
+                            className="status-badge"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.4rem',
+                              backgroundColor: st.bg,
+                              borderColor: st.border,
+                              color: st.color,
+                              fontWeight: 700,
+                            }}
+                          >
+                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: st.dot, display: 'inline-block' }} />
+                            {st.label}
+                          </div>
                         </div>
-                        <div className="status-badge">
-                          {matter.status || 'Active'}
-                        </div>
-                      </div>
 
-                      <div className="matter-card-meta">
-                        <div className="meta-group">
-                          <span className="meta-label">Matter Type</span>
-                          <span style={{ fontSize: '0.85rem' }}>{matter.matterType || 'General Representation'}</span>
-                        </div>
-                        <div className="meta-group">
-                          <span className="meta-label">Opened on</span>
-                          <span style={{ fontSize: '0.85rem' }}>{new Date(matter.openedAt).toLocaleDateString()}</span>
-                        </div>
-                        <div className="meta-group">
-                          <span className="meta-label">Key Documents</span>
-                          <span style={{ fontSize: '0.85rem' }}>{documents.filter(d => String(d.matterId) === String(matter._id)).length} filed</span>
+                        <div className="matter-card-meta">
+                          <div className="meta-group">
+                            <span className="meta-label">Suit Number</span>
+                            <span style={{ fontSize: '0.85rem', fontFamily: 'monospace', fontWeight: suitNo ? 600 : 400, color: suitNo ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                              {suitNo || 'Not Assigned'}
+                            </span>
+                          </div>
+                          <div className="meta-group">
+                            <span className="meta-label">Matter Type</span>
+                            <span style={{ fontSize: '0.85rem' }}>{matter.matterType || 'General Representation'}</span>
+                          </div>
+                          <div className="meta-group">
+                            <span className="meta-label">Opened on</span>
+                            <span style={{ fontSize: '0.85rem' }}>{new Date(matter.openedAt).toLocaleDateString()}</span>
+                          </div>
+                          <div className="meta-group">
+                            <span className="meta-label">Key Documents</span>
+                            <span style={{ fontSize: '0.85rem' }}>{documents.filter(d => String(d.matterId) === String(matter._id)).length} filed</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1202,9 +1378,31 @@ function App() {
                   </div>
 
                   <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                    <div className="status-badge" style={{ backgroundColor: 'rgba(255,255,255,0.1)', borderColor: 'rgba(255,255,255,0.2)', color: '#fff' }}>
-                      Status: {selectedMatter.status ? selectedMatter.status.toUpperCase() : 'COMPLETED (JUDGEMENT IN FAVOUR)'}
-                    </div>
+                    {(() => {
+                      const st = getMatterStatusStyle(selectedMatter.status || 'Active', true);
+                      return (
+                        <div
+                          className="status-badge"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.45rem',
+                            backgroundColor: st.bg,
+                            borderColor: st.border,
+                            color: st.color,
+                            fontWeight: 700,
+                          }}
+                        >
+                          <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: st.dot, display: 'inline-block' }} />
+                          Status: {st.label.toUpperCase()}
+                        </div>
+                      );
+                    })()}
+                    {getMatterSuitNumber(selectedMatter) && (
+                      <div className="status-badge" style={{ backgroundColor: 'rgba(213, 170, 109, 0.2)', borderColor: 'rgba(213, 170, 109, 0.55)', color: '#f3dec0', textTransform: 'none' }}>
+                        Suit No: <span style={{ fontFamily: 'monospace', fontWeight: 700, marginLeft: '0.25rem' }}>{getMatterSuitNumber(selectedMatter)}</span>
+                      </div>
+                    )}
                     <div className="status-badge" style={{ backgroundColor: 'rgba(255,255,255,0.1)', borderColor: 'rgba(255,255,255,0.2)', color: '#fff', textTransform: 'none' }}>
                       Client ID: <span style={{ fontFamily: 'monospace', marginLeft: '0.25rem' }}>{selectedMatter.clientId || session.clientId}</span>
                     </div>
@@ -1236,18 +1434,45 @@ function App() {
                   <div className="glass-panel" style={{ padding: '1.5rem', background: 'rgba(255, 255, 255, 0.02)' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                       <div>
+                        <div className="meta-label">Suit Number</div>
+                        <div style={{ color: 'var(--text-primary)', fontFamily: 'monospace', fontWeight: 600 }}>
+                          {getMatterSuitNumber(selectedMatter) || 'Not Assigned'}
+                        </div>
+                      </div>
+                      <div>
                         <div className="meta-label">Opposing Party</div>
                         <div style={{ color: 'var(--text-primary)' }}>{selectedMatter.opposingParty || 'N/A'}</div>
                       </div>
                       <div>
                         <div className="meta-label">Opposing Counsel</div>
-                        <div style={{ color: 'var(--text-primary)' }}>{selectedMatter.opposingCounsel || 'N/A'}</div>
+                        <div style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                          {selectedMatter.opposingCounselDetails?.name || selectedMatter.opposingCounsel || 'N/A'}
+                        </div>
+                        {selectedMatter.opposingCounselDetails?.firm && (
+                          <div style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', marginTop: '0.15rem' }}>
+                            {selectedMatter.opposingCounselDetails.firm}
+                          </div>
+                        )}
+                        {(selectedMatter.opposingCounselDetails?.phone || selectedMatter.opposingCounselDetails?.email) && (
+                          <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontFamily: 'monospace', marginTop: '0.15rem', wordBreak: 'break-word' }}>
+                            {[selectedMatter.opposingCounselDetails?.phone, selectedMatter.opposingCounselDetails?.email].filter(Boolean).join(' • ')}
+                          </div>
+                        )}
+                        {selectedMatter.opposingCounselDetails?.address && (
+                          <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '0.15rem' }}>
+                            {selectedMatter.opposingCounselDetails.address}
+                          </div>
+                        )}
                       </div>
-                      {selectedMatter.court?.name && (
+                      {(selectedMatter.courtName || selectedMatter.court?.name) && (
                         <div>
                           <div className="meta-label">Court Information</div>
-                          <div style={{ color: 'var(--text-primary)' }}>{selectedMatter.court.name}</div>
-                          <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Judge {selectedMatter.court.judge || 'TBD'} • Case {selectedMatter.court.caseNumber}</div>
+                          <div style={{ color: 'var(--text-primary)' }}>{selectedMatter.courtName || selectedMatter.court?.name}</div>
+                          <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                            {selectedMatter.court?.judge ? `Judge ${selectedMatter.court.judge}` : ''}
+                            {selectedMatter.court?.judge && (selectedMatter.state || selectedMatter.court?.location) ? ' • ' : ''}
+                            {selectedMatter.state || selectedMatter.court?.location || ''}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -1308,6 +1533,45 @@ function App() {
                           <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>
                             {msg.body || msg.message}
                           </div>
+                          {(msg.nextStep || msg.followUpDate) && (
+                            <div style={{
+                              marginTop: '0.35rem',
+                              padding: '0.7rem 0.85rem',
+                              borderRadius: 'var(--radius-sm)',
+                              background: 'rgba(245, 158, 11, 0.09)',
+                              border: '1px solid rgba(217, 119, 6, 0.35)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '0.35rem',
+                            }}>
+                              {msg.nextStep && (
+                                <div style={{ fontSize: '0.84rem', color: 'var(--text-primary)' }}>
+                                  <strong>🎯 Action / Next Step:</strong> {msg.nextStep}
+                                </div>
+                              )}
+                              {msg.followUpDate && (
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.8rem' }}>
+                                  <span style={{ color: '#1d4ed8', fontWeight: 600 }}>
+                                    📅 Follow-Up: {new Date(msg.followUpDate).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
+                                    {msg.followUpTime ? ` at ${msg.followUpTime}` : ''}
+                                    {msg.followUpLocation ? ` • 📍 ${msg.followUpLocation}` : ''}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleMarkUpdateRead(msg);
+                                      handleTabChange('Calendar');
+                                    }}
+                                    className="btn btn-secondary"
+                                    style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+                                  >
+                                    View Calendar →
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -1639,7 +1903,7 @@ function App() {
             </div>
           )}
           {isPasswordModalOpen && (
-            <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+            <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
               <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '440px', padding: '2rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
                   <h3 className="title-small">

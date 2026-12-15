@@ -36,7 +36,13 @@ async function loadLogoAsJpeg(logoUrl?: string, bgHex = '#001d42'): Promise<Embe
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
-      el.crossOrigin = 'anonymous';
+      const isCrossOrigin =
+        /^https?:\/\//i.test(logoUrl) &&
+        typeof window !== 'undefined' &&
+        !logoUrl.startsWith(window.location.origin);
+      if (isCrossOrigin) {
+        el.crossOrigin = 'anonymous';
+      }
       el.onload = () => resolve(el);
       el.onerror = () => reject(new Error('Logo image load failed'));
       el.src = logoUrl;
@@ -358,8 +364,10 @@ export async function downloadInvoicePdf(data: ExportInvoiceData): Promise<void>
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
+  link.rel = 'noopener noreferrer';
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Keep Blob URL alive long enough for Safari / iOS Safari to finish saving
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

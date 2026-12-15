@@ -214,7 +214,7 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
   const monthNames = [
@@ -674,6 +674,7 @@ export default function CalendarView({ events, matters, onSelectMatter }: Calend
             inset: 0,
             background: 'rgba(0, 0, 0, 0.6)',
             backdropFilter: 'blur(3px)',
+            WebkitBackdropFilter: 'blur(3px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

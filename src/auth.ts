@@ -9,20 +9,31 @@ export interface AuthSession {
 }
 
 const SESSION_KEY = "slc_client_session";
+let memorySessionFallback: AuthSession | null = null;
 
 export function getSession(): AuthSession | null {
     try {
         const raw = sessionStorage.getItem(SESSION_KEY);
-        return raw ? (JSON.parse(raw) as AuthSession) : null;
+        return raw ? (JSON.parse(raw) as AuthSession) : memorySessionFallback;
     } catch {
-        return null;
+        return memorySessionFallback;
     }
 }
 
 export function saveSession(session: AuthSession): void {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    memorySessionFallback = session;
+    try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    } catch {
+        // Fallback to in-memory session when storage is restricted (e.g. Safari Private Mode)
+    }
 }
 
 export function clearSession(): void {
-    sessionStorage.removeItem(SESSION_KEY);
+    memorySessionFallback = null;
+    try {
+        sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+        // Ignore storage errors
+    }
 }

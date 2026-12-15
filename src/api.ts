@@ -7,7 +7,9 @@ export async function fetchClients() {
 }
 
 export async function fetchMatters() {
-    const res = await fetch(`${API_BASE}/matters`);
+    const res = await fetch(`${API_BASE}/matters`, {
+        headers: { 'x-user-role': 'client' }
+    });
     if (!res.ok) throw new Error('Failed to fetch matters');
     return res.json();
 }
